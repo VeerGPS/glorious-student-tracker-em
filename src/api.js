@@ -1148,8 +1148,7 @@ function createApi({ store, whatsapp, config = {} }) {
       domicile,
       session,
       issueDate,
-      phone: school.phone,
-      photo: student.photo
+      phone: school.phone
     });
     const fileName = `Bonafide_Class${student.std}${student.section}_Roll${student.roll}.pdf`;
     res.set('Content-Type', 'application/pdf');

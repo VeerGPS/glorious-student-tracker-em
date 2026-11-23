@@ -49,9 +49,6 @@ const FIELDS = {
 // The academic year is printed in the template. It is covered with white and rewritten.
 const YEAR = { cover: { x: 325, y: 576, w: 50, h: 18 }, x: 327, y: 591, size: 12.66 };
 
-// Photo box printed on the template (top-right).
-const PHOTO = { x: 421.5, y: 222, w: 99, h: 128.25 };
-
 // Keeps only characters the embedded fonts can draw.
 function printable(value) {
   return String(value === null || value === undefined ? '' : value)
@@ -114,13 +111,6 @@ function drawFit(page, font, value, field, color = INK) {
   page.drawText(shown, { x: field.x, y: page.getHeight() - field.y, size, font, color });
 }
 
-async function embedPhoto(pdfDoc, dataUrl) {
-  const m = /^data:image\/(jpeg|png);base64,(.+)$/.exec(String(dataUrl || ''));
-  if (!m) return null;
-  const bytes = Buffer.from(m[2], 'base64');
-  return m[1] === 'png' ? pdfDoc.embedPng(bytes) : pdfDoc.embedJpg(bytes);
-}
-
 /**
  * Fills the blank certificate for one student.
  * data: { name, parentName, dob, schoolName, std, section, roll, grNo, srNo,
@@ -155,21 +145,6 @@ async function fillBonafide(templateBytes, data) {
     borderWidth: 0
   });
   page.drawText(`${printable(data.session)}.`, { x: YEAR.x, y: H - YEAR.y, size: YEAR.size, font: fonts.bold, color: MAROON });
-
-  // Student photo, fitted inside the frame.
-  const image = await embedPhoto(pdfDoc, data.photo).catch(() => null);
-  if (image) {
-    const dims = image.scale(1);
-    const s = Math.min(PHOTO.w / dims.width, PHOTO.h / dims.height);
-    const w = dims.width * s;
-    const h = dims.height * s;
-    page.drawImage(image, {
-      x: PHOTO.x + (PHOTO.w - w) / 2,
-      y: H - (PHOTO.y + PHOTO.h) + (PHOTO.h - h) / 2,
-      width: w,
-      height: h
-    });
-  }
 
   pdfDoc.setTitle(`Bonafide Student Certificate - ${printable(data.name)}`);
   pdfDoc.setAuthor(printable(data.schoolName));
