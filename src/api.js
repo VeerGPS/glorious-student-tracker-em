@@ -9,6 +9,7 @@ const {
 const { buildReport, insightsFor, sortTests } = require('./reports');
 const { renderReportCards, reportFileName } = require('./pdf');
 const { importLegacy } = require('./legacy');
+const { fillBonafide, assertTemplate, defaultSession, fontStatus } = require('./certificates');
 
 class HttpError extends Error {
   constructor(status, message, extra = {}) {
@@ -390,6 +391,9 @@ function createApi({ store, whatsapp, config = {} }) {
       roll,
       name,
       grNo: cleanText(pick('grNo') || '', 30),
+      srNo: cleanText(pick('srNo') || '', 30),
+      parentName: cleanText(pick('parentName') || '', 80),
+      domicile: cleanText(pick('domicile') || '', 60),
       mobile: formatMobiles(mobiles),
       dateOfBirth: dateOfBirth ? String(dateOfBirth) : '',
       photo
@@ -1082,6 +1086,77 @@ function createApi({ store, whatsapp, config = {} }) {
     res.json({ counts, revision: store.revision });
   });
 
+  // ------------------------------------------------------------ certificates
+
+  function certificateStore() {
+    if (!settings().certificates) settings().certificates = {};
+    return settings().certificates;
+  }
+
+  api.get('/certificates/status', adminOnly, (req, res) => {
+    const t = certificateStore().bonafide || null;
+    res.json({
+      bonafide: t ? { name: t.name, uploadedAt: t.uploadedAt } : null,
+      fonts: fontStatus()
+    });
+  });
+
+  api.put('/certificates/bonafide/template', adminOnly, async (req, res) => {
+    const body = req.body || {};
+    const b64 = typeof body.dataBase64 === 'string' ? body.dataBase64.replace(/^data:application\/pdf;base64,/, '') : '';
+    if (!b64) bad('Choose a PDF file.');
+    const bytes = Buffer.from(b64, 'base64');
+    if (!bytes.length) bad('Choose a PDF file.');
+    if (bytes.length > 5 * 1024 * 1024) bad('The certificate PDF must be smaller than 5 MB.');
+    try {
+      await assertTemplate(bytes);
+    } catch {
+      bad('This file could not be read as a PDF. Upload the blank certificate as a PDF.');
+    }
+    const name = cleanText(body.name, 120) || 'Bonafide certificate.pdf';
+    const uploadedAt = nowIso();
+    certificateStore().bonafide = { name, uploadedAt, base64: bytes.toString('base64') };
+    await store.saveSettings();
+    res.json({ ok: true, name, uploadedAt, revision: store.revision });
+  });
+
+  api.delete('/certificates/bonafide/template', adminOnly, async (req, res) => {
+    delete certificateStore().bonafide;
+    await store.saveSettings();
+    res.json({ ok: true, revision: store.revision });
+  });
+
+  api.get('/certificates/bonafide.pdf', adminOnly, async (req, res) => {
+    const template = certificateStore().bonafide;
+    if (!template) throw new HttpError(409, 'Upload the bonafide certificate template first (Menu > Certificates).');
+    const student = scopedStudent(req, String(req.query.student || ''));
+    if (!student.parentName) bad(`Add ${student.name}'s parent / guardian name first (Students > Edit).`);
+    const session = /^\d{4}-\d{2}$/.test(String(req.query.session || '')) ? String(req.query.session) : defaultSession(todayIso());
+    const issueDate = isIsoDate(req.query.date) ? req.query.date : todayIso();
+    const domicile = cleanText(req.query.domicile || student.domicile || 'Gujarat', 60);
+    const school = settings().school || {};
+    const pdf = await fillBonafide(Buffer.from(template.base64, 'base64'), {
+      name: student.name,
+      parentName: student.parentName,
+      dob: student.dateOfBirth,
+      schoolName: school.name,
+      std: student.std,
+      section: student.section,
+      roll: student.roll,
+      grNo: student.grNo,
+      srNo: student.srNo,
+      domicile,
+      session,
+      issueDate,
+      phone: school.phone,
+      photo: student.photo
+    });
+    const fileName = `Bonafide_Class${student.std}${student.section}_Roll${student.roll}.pdf`;
+    res.set('Content-Type', 'application/pdf');
+    res.set('Content-Disposition', `attachment; filename="${fileName}"`);
+    res.send(pdf);
+  });
+
   // ------------------------------------------------------------ office only
 
   api.post('/teachers', adminOnly, async (req, res) => {
@@ -1126,7 +1201,7 @@ function createApi({ store, whatsapp, config = {} }) {
     if (!name) bad('Enter the school name.');
     let url = cleanText(body.publicUrl, 200).replace(/\/+$/, '');
     if (url && !/^https?:\/\/[^\s/]+/i.test(url)) bad('The website address should start with http:// or https://');
-    settings().school = { name, address: cleanText(body.address, 160), publicUrl: url };
+    settings().school = { name, address: cleanText(body.address, 160), publicUrl: url, phone: cleanText(body.phone, 30) };
     await store.saveSettings();
     res.json({ school: settings().school, revision: store.revision });
   });

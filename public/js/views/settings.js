@@ -55,6 +55,7 @@ export default {
         <form data-submit="save-school">
           <label class="field"><span>School name</span><input name="name" value="${school.name}" required></label>
           <label class="field"><span>Address / contact line</span><input name="address" value="${school.address || ''}"></label>
+          <label class="field"><span>School phone (printed on certificates)</span><input name="phone" inputmode="tel" value="${school.phone || ''}" placeholder="e.g. 02772 241234"></label>
           <label class="field"><span>Website address for parent links (optional)</span><input name="publicUrl" value="${school.publicUrl || ''}" placeholder="https://your-school.onrender.com"><small>Leave empty to use the address this page was opened from.</small></label>
           <div class="form-actions"><button class="btn primary" type="submit">Save</button></div>
         </form>

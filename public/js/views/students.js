@@ -1,5 +1,6 @@
 import { html, mount, busy, toast, icon, plural, openDialog, setDialogBody, closeDialog, confirmDialog, copyText, waLink, $ } from '../ui.js';
-import { state, api, refresh, students, sections, classesForUser } from '../data.js';
+import { state, api, refresh, students, sections, classesForUser, isAdmin } from '../data.js';
+import { downloadBonafide } from './certificates.js';
 import { classPicker, currentSelection, pickerHandlers, empty, downloadReportCards } from './common.js';
 import { readSheetRows, parseStudentSheet, downloadStudentList } from '../excel.js';
 import { openInsights } from './insights.js';
@@ -56,6 +57,7 @@ function listHtml(kids) {
       <button class="btn small" data-act="insights" data-id="${s.id}" aria-label="AI Insights for ${s.name}">${icon('chart')} Insights</button>
       <button class="btn small" data-act="report" data-id="${s.id}" title="Report card PDF">${icon('file')}<span class="sr-only">Report card for ${s.name}</span></button>
       <button class="btn small" data-act="link" data-id="${s.id}" title="Parent link">${icon('link')}<span class="sr-only">Parent link for ${s.name}</span></button>
+      ${isAdmin() ? html`<button class="btn small" data-act="cert" data-id="${s.id}" title="Bonafide certificate">${icon('file')} Certificate</button>` : ''}
       <button class="btn small" data-act="edit" data-id="${s.id}">Edit</button>
     </div>
   </li>`)}</ul>`;
@@ -86,6 +88,11 @@ function studentForm(s, defaults) {
       <input type="hidden" name="photo" value="${v.photo || ''}">
       <small>Photos are resized before saving and will appear on the Result Card template.</small>
     </div>
+    <div class="inline-fields">
+      <label class="field"><span>Parent / guardian's full name</span><input name="parentName" value="${v.parentName || ''}" placeholder="Needed for the bonafide certificate"></label>
+      <label class="field"><span>Sr. No. (optional)</span><input name="srNo" value="${v.srNo || ''}"></label>
+    </div>
+    <label class="field"><span>Domicile state (for certificate)</span><input name="domicile" value="${v.domicile || ''}" placeholder="Gujarat"></label>
     <label class="field"><span>Date of birth (optional)</span><input name="dateOfBirth" type="date" value="${v.dateOfBirth || ''}"></label>
     <div class="form-actions">
       ${s ? html`<button type="button" class="btn danger" data-act="delete-student">Delete student</button><span class="spacer"></span>` : ''}
@@ -296,6 +303,7 @@ export default {
       },
       add: () => openForm(null),
       edit: el => openForm(byId(el.dataset.id)),
+      cert: el => busy(el, () => downloadBonafide(byId(el.dataset.id)), 'Preparing...'),
       upload: openUpload,
       link: el => openLink(byId(el.dataset.id)),
       download: el => busy(el, () => downloadStudentList(sel.std, students(sel.std, sel.section))),

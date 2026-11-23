@@ -12,6 +12,7 @@ import studentsView from './views/students.js';
 import sendView from './views/send.js';
 import teachersView from './views/teachers.js';
 import settingsView from './views/settings.js';
+import certificatesView from './views/certificates.js';
 
 const PARENT_KEY = 'gps.parentKey';
 const app = document.getElementById('app');
@@ -41,11 +42,12 @@ const MODULES = {
   students: { module: 'students', icon: 'users' },
   send: { module: 'send', icon: 'send' },
   teachers: { module: 'teachers', icon: 'teacher' },
-  settings: { module: 'settings', icon: 'settings' }
+  settings: { module: 'settings', icon: 'settings' },
+  certificates: { module: 'students', icon: 'file' }
 };
 
 function moduleFor(route) {
-  if (MODULES[route.name] && (isAdmin() || !['teachers', 'settings'].includes(route.name))) return MODULES[route.name];
+  if (MODULES[route.name] && (isAdmin() || !['teachers', 'settings', 'certificates'].includes(route.name))) return MODULES[route.name];
   return { module: 'home', icon: isAdmin() ? 'chart' : 'home' };
 }
 
@@ -67,6 +69,7 @@ function viewFor(route) {
     case 'send': return sendView;
     case 'teachers': return isAdmin() ? teachersView : homeView;
     case 'settings': return isAdmin() ? settingsView : homeView;
+    case 'certificates': return isAdmin() ? certificatesView : homeView;
     default: return isAdmin() ? overviewView : homeView;
   }
 }
@@ -215,6 +218,7 @@ function openMenu() {
     body: html`
       <div class="menu-list">
         ${isAdmin() ? html`
+          <button class="btn" data-act="go" data-href="#/certificates">${icon('file')} Certificates</button>
           <button class="btn" data-act="go" data-href="#/teachers">${icon('teacher')} Teachers</button>
           <button class="btn" data-act="go" data-href="#/settings">${icon('settings')} Settings & WhatsApp</button>` : ''}
         <button class="btn" data-act="change-password">Change my password</button>
