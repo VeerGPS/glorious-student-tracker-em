@@ -116,7 +116,8 @@ export default {
         <button class="btn primary" data-act="add">${icon('plus')} Add student</button>
         <button class="btn" data-act="upload">${icon('upload')} Upload list (Excel)</button>
         <button class="btn" data-act="download">${icon('download')} Download list</button>
-        ${kids.length ? html`<button class="btn" data-act="class-pdf">${icon('file')} All report cards (PDF)</button>` : ''}
+        ${kids.length ? html`<button class="btn" data-act="class-pdf">${icon('file')} All report cards (PDF)</button>
+        <button class="btn" data-act="class-zip">${icon('download')} Separate PDF for each student (ZIP)</button>` : ''}
       </div>` : ''}
       ${kids.length ? html`<div class="card" style="margin-top:14px">
         <input type="search" placeholder="Search by name, roll, GR or mobile" value="${search}" data-input="search" aria-label="Search students">
@@ -310,6 +311,9 @@ export default {
       insights: el => openInsights(el.dataset.id),
       report: el => busy(el, async () => {
         await downloadReportCards({ students: el.dataset.id, tests: 'all' });
+      }, '...'),
+      'class-zip': el => busy(el, async () => {
+        await downloadReportCards({ std: sel.std, ...(sel.section !== 'all' ? { section: sel.section } : {}), tests: 'all' }, '/report-cards.zip');
       }, '...'),
       'class-pdf': el => busy(el, async () => {
         await downloadReportCards({ std: sel.std, ...(sel.section !== 'all' ? { section: sel.section } : {}), tests: 'all' });

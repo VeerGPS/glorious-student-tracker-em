@@ -8,6 +8,7 @@ const {
 } = require('./util');
 const { buildReport, insightsFor, sortTests } = require('./reports');
 const { renderReportCards, reportFileName } = require('./pdf');
+const { createZip } = require('./zip');
 const { importLegacy } = require('./legacy');
 const { fillBonafide, assertTemplate, defaultSession, fontStatus } = require('./certificates');
 
@@ -748,6 +749,7 @@ function createApi({ store, whatsapp, config = {} }) {
       test: { id: test ? test.id : null, name, isNew: isNewTest, date },
       papers: incoming.map((p, i) => ({ ...p, id: paperIds[i], isNew: !(test && test.papers.some(e => e.id === paperIds[i])) })),
       students: seen.size,
+      studentIds: Array.from(seen.keys()),
       newStudents: newStudents.map(s => ({ name: s.name, roll: s.roll, section: s.section })),
       unmatched,
       nameMismatches,
@@ -856,6 +858,31 @@ function createApi({ store, whatsapp, config = {} }) {
       fileName = `Report_Cards_Class${first.std}${req.query.section ? normSection(req.query.section) : ''}.pdf`;
     }
     sendPdf(res, reports, fileName, options);
+  });
+
+  // One PDF per student, all in a single ZIP (for example straight after one marks upload).
+  api.get('/report-cards.zip', (req, res) => {
+    const students = pickStudents(req, req.query);
+    if (students.length > 400) bad('Choose at most 400 students at a time.');
+    const testIds = pickTestIds(req.query.tests);
+    const options = readReportOptions(req.query, { requireHeading: req.query.template === 'result-card' });
+    const used = new Map();
+    const entries = students.map(s => {
+      const report = buildReport(store, s, testIds);
+      let name = reportFileName(report);
+      const count = (used.get(name) || 0) + 1;
+      used.set(name, count);
+      if (count > 1) name = name.replace(/\.pdf$/i, `_${count}.pdf`);
+      return { name, data: renderReportCards([report], settings().school, options) };
+    });
+    const first = students[0];
+    const sectionPart = req.query.section && req.query.section !== 'all' ? normSection(req.query.section) : '';
+    const zipName = students.length === 1
+      ? entries[0].name.replace(/\.pdf$/i, '.zip')
+      : `Report_Cards_Class${first.std}${sectionPart}_separate.zip`;
+    res.set('Content-Type', 'application/zip');
+    res.set('Content-Disposition', `attachment; filename="${zipName}"`);
+    res.send(createZip(entries));
   });
 
   // ------------------------------------------------------------ messages

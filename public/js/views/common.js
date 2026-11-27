@@ -71,7 +71,7 @@ export function downloadReportCards(params, endpoint = '/report-cards.pdf') {
     };
 
     openDialog({
-      title: 'Download report cards',
+      title: endpoint.endsWith('.zip') ? 'Download each student as a separate PDF' : 'Download report cards',
       body: html`<form data-submit="report-pdf-options">
         <label class="field"><span>Report card template</span>
           <select name="template">
@@ -85,7 +85,7 @@ export function downloadReportCards(params, endpoint = '/report-cards.pdf') {
         </label>
         <div class="form-actions">
           <button type="button" class="btn" data-act="dialog-close">Cancel</button>
-          <button type="submit" class="btn primary">Download PDF</button>
+          <button type="submit" class="btn primary">${endpoint.endsWith('.zip') ? 'Download ZIP of PDFs' : 'Download PDF'}</button>
         </div>
       </form>`,
       handlers: {

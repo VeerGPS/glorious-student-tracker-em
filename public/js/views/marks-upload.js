@@ -1,5 +1,6 @@
 import { html, openDialog, setDialogBody, closeDialog, busy, toast, $, $$, icon, plural } from '../ui.js';
 import { state, api, refresh, students, classesForUser, tests as testsOf } from '../data.js';
+import { downloadReportCards } from './common.js';
 import { readSheetRows, parseMarksSheet, downloadMarksTemplate, downloadBlankMarksTemplate } from '../excel.js';
 
 /**
@@ -18,7 +19,8 @@ export function openMarksUpload({ std, test = null, onSaved }) {
     addMissing: true,
     check: null,
     checking: false,
-    checkError: ''
+    checkError: '',
+    separatePdfs: false
   };
   let timer = null;
 
@@ -28,6 +30,7 @@ export function openMarksUpload({ std, test = null, onSaved }) {
     const g = sel => body.querySelector(sel);
     if (g('[name=up-std]')) model.std = g('[name=up-std]').value;
     if (g('[name=up-name]')) model.name = g('[name=up-name]').value;
+    if (g('[name=up-zip]')) model.separatePdfs = g('[name=up-zip]').checked;
     if (g('[name=up-date]')) model.date = g('[name=up-date]').value;
     if (g('[name=up-add]')) model.addMissing = g('[name=up-add]').checked;
     $$('[data-up-paper]', body).forEach(row => {
@@ -144,6 +147,7 @@ export function openMarksUpload({ std, test = null, onSaved }) {
         </tr>`)}</tbody>
       </table></div>
       <label class="check-line"><input type="checkbox" name="up-add" ${model.addMissing ? 'checked' : ''} data-change="up-recheck"> Add students from the file who are not in the class list yet</label>
+      <label class="check-line"><input type="checkbox" name="up-zip" ${model.separatePdfs ? 'checked' : ''} data-change="up-recheck"> After saving, download each student's result as a separate PDF (one ZIP)</label>
       <div id="up-check">${checkSummary()}</div>
       <div class="form-actions">
         <button type="button" class="btn" data-act="up-again">Choose another file</button>
@@ -211,6 +215,9 @@ export function openMarksUpload({ std, test = null, onSaved }) {
         toast(`Saved ${plural(res.marks, 'mark')} for Class ${model.std} · ${res.test.name}${res.newStudents.length ? ` (${plural(res.newStudents.length, 'new student')} added)` : ''}.`, 'good');
         await refresh();
         if (onSaved) onSaved(res.test.id);
+        if (model.separatePdfs && res.studentIds && res.studentIds.length) {
+          await downloadReportCards({ students: res.studentIds.join(','), tests: res.test.id }, '/report-cards.zip');
+        }
       }, 'Saving...')
     },
     onClose: () => clearTimeout(timer)
