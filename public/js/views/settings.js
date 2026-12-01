@@ -15,7 +15,7 @@ function waCard(wa) {
         <label class="field"><span>Check it works: send a sample report card PDF to</span><input name="mobile" inputmode="numeric" autocomplete="tel" placeholder="10-digit mobile number" required></label>
         <button class="btn wa" type="submit">${icon('send')} Send test PDF</button>
       </form>
-      <button class="btn danger" data-act="wa-unlink">Unlink WhatsApp</button>`;
+      <button class="btn danger" data-act="wa-unlink">Log out school WhatsApp</button>`;
   }
   if (wa.state === 'qr' && wa.qr) {
     return html`<ol>
@@ -28,7 +28,8 @@ function waCard(wa) {
       <button class="btn" data-act="wa-cancel">Cancel</button>`;
   }
   if (wa.state === 'connecting' || wa.state === 'qr') {
-    return html`<p><span class="status-dot warn"></span>Connecting to WhatsApp...</p>`;
+    return html`<p><span class="status-dot warn"></span>Connecting to WhatsApp...</p>
+      <button class="btn danger" data-act="wa-unlink">Log out school WhatsApp</button>`;
   }
   return html`<p><span class="status-dot bad"></span>Not linked.${wa.error ? html` <span class="muted">${wa.error}</span>` : ''}</p>
     <p class="muted small">Link the school's WhatsApp number once. Then teachers can send report cards, absence alerts and notices to all parents in one click.</p>
@@ -115,10 +116,11 @@ export default {
         drawWa(await api('POST', '/whatsapp/unlink'));
       }),
       'wa-unlink': async el => {
-        if (!(await confirmDialog('Unlink WhatsApp?', 'Teachers will have to send messages from their own WhatsApp until it is linked again.', { ok: 'Unlink', danger: true }))) return;
+        if (!(await confirmDialog('Log out school WhatsApp?', 'The school WhatsApp will be logged out from this app and removed from "Linked devices" on the phone. Teachers will have to send messages from their own WhatsApp until you link it again.', { ok: 'Log out', danger: true }))) return;
         await busy(el, async () => {
           drawWa(await api('POST', '/whatsapp/unlink'));
           await refresh();
+          toast('School WhatsApp logged out.', 'good');
         });
       },
       'wa-test': form => busy(form.querySelector('[type=submit]'), async () => {
