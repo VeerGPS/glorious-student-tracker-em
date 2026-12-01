@@ -149,7 +149,7 @@ class WhatsAppService {
   }
 
   async connect() {
-    const { default: makeWASocket, DisconnectReason, useMultiFileAuthState, fetchLatestBaileysVersion } = lib();
+    const { default: makeWASocket, DisconnectReason, useMultiFileAuthState, fetchLatestBaileysVersion, fetchLatestWaWebVersion } = lib();
     const QRCode = require('qrcode');
     const pino = require('pino');
     const generation = ++this.generation;
@@ -164,8 +164,15 @@ class WhatsAppService {
     // so ask for the current one; fall back to the built-in version if offline.
     let version;
     try {
-      ({ version } = await fetchLatestBaileysVersion());
-    } catch { /* use the version built into the library */ }
+      const wa = await fetchLatestWaWebVersion();
+      if (wa && wa.isLatest) version = wa.version;
+    } catch { /* try the next source */ }
+    if (!version) {
+      try {
+        ({ version } = await fetchLatestBaileysVersion());
+      } catch { /* use the version built into the library */ }
+    }
+    console.log('WhatsApp Web version used:', version ? version.join('.') : 'built-in');
 
     const sock = makeWASocket({
       ...(version ? { version } : {}),
