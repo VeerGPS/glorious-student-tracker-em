@@ -149,7 +149,7 @@ class WhatsAppService {
   }
 
   async connect() {
-    const { default: makeWASocket, DisconnectReason, useMultiFileAuthState } = lib();
+    const { default: makeWASocket, DisconnectReason, useMultiFileAuthState, fetchLatestBaileysVersion } = lib();
     const QRCode = require('qrcode');
     const pino = require('pino');
     const generation = ++this.generation;
@@ -160,7 +160,15 @@ class WhatsAppService {
       ? await useMongoAuthState(this.authCollection())
       : await useMultiFileAuthState(this.dir);
 
+    // WhatsApp refuses old Web versions (connection closes before any QR appears),
+    // so ask for the current one; fall back to the built-in version if offline.
+    let version;
+    try {
+      ({ version } = await fetchLatestBaileysVersion());
+    } catch { /* use the version built into the library */ }
+
     const sock = makeWASocket({
+      ...(version ? { version } : {}),
       auth: auth.state,
       logger: pino({ level: 'silent' }),
       printQRInTerminal: false,
@@ -196,12 +204,15 @@ class WhatsAppService {
           return;
         }
         this.retries += 1;
+        const reason = (lastDisconnect && lastDisconnect.error && lastDisconnect.error.message) || '';
+        this.lastDetail = `${code || 'no code'}${reason ? ': ' + reason : ''}`;
+        console.warn(`WhatsApp connection closed (${this.lastDetail}), try ${this.retries}.`);
         // Never linked yet (waiting for a QR scan): stop after a few tries so the
         // office sees a clear message instead of "connecting" forever.
         if (!(auth.state.creds && auth.state.creds.registered) && this.retries >= 4) {
           this.state = 'disconnected';
           this.retries = 0;
-          this.lastError = 'Could not finish linking. Check the internet connection, then press "Link school WhatsApp" again.';
+          this.lastError = 'Could not finish linking. Check the internet connection, then press "Link school WhatsApp" again. (' + this.lastDetail + ')';
           return;
         }
         this.state = 'connecting';
