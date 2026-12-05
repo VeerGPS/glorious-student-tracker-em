@@ -368,3 +368,7 @@ whenAuthLost(() => {
   else showLogin();
 })();
 
+// Lets the app be installed on phones, tablets and computers.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
