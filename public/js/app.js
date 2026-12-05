@@ -12,6 +12,7 @@ import studentsView from './views/students.js';
 import sendView from './views/send.js';
 import teachersView from './views/teachers.js';
 import settingsView from './views/settings.js';
+import noticesView from './views/notices.js';
 import certificatesView from './views/certificates.js';
 
 const PARENT_KEY = 'gps.parentKey';
@@ -26,7 +27,8 @@ function navItems() {
     { href: '#/attendance', label: 'Attendance', icon: 'check', module: 'attendance' },
     { href: '#/marks', label: 'Marks', icon: 'pen', module: 'marks' },
     { href: '#/students', label: 'Students', icon: 'users', module: 'students' },
-    { href: '#/send', label: 'Send', icon: 'send', module: 'send' }
+    { href: '#/send', label: 'Send', icon: 'send', module: 'send' },
+    { href: '#/notices', label: 'Notices', icon: 'chat', module: 'send' }
   ];
   if (isAdmin()) {
     items.push({ href: '#/teachers', label: 'Teachers', icon: 'teacher', module: 'teachers', desktopOnly: true });
@@ -41,6 +43,7 @@ const MODULES = {
   marks: { module: 'marks', icon: 'pen' },
   students: { module: 'students', icon: 'users' },
   send: { module: 'send', icon: 'send' },
+  notices: { module: 'send', icon: 'chat' },
   teachers: { module: 'teachers', icon: 'teacher' },
   settings: { module: 'settings', icon: 'settings' },
   certificates: { module: 'students', icon: 'file' }
@@ -67,6 +70,7 @@ function viewFor(route) {
     case 'marks': return route.id ? testView : marksView;
     case 'students': return studentsView;
     case 'send': return sendView;
+    case 'notices': return noticesView;
     case 'teachers': return isAdmin() ? teachersView : homeView;
     case 'settings': return isAdmin() ? settingsView : homeView;
     case 'certificates': return isAdmin() ? certificatesView : homeView;

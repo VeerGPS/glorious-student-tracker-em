@@ -10,7 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const COLLECTIONS = ['teachers', 'students', 'tests', 'attendance'];
+const COLLECTIONS = ['teachers', 'students', 'tests', 'attendance', 'notices'];
 
 function clone(value) {
   return value === undefined ? undefined : JSON.parse(JSON.stringify(value));

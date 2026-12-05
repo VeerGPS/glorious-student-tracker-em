@@ -10,7 +10,8 @@ const express = require('express');
 const compression = require('compression');
 
 const { Store, FileAdapter, MongoAdapter, explainDbError } = require('./src/store');
-const { createApi } = require('./src/api');
+const { createApi, HttpError } = require('./src/api');
+const { createParentApi } = require('./src/parent-api');
 const { WhatsAppService } = require('./src/whatsapp');
 const { hashPassword } = require('./src/auth');
 const { importLegacy, combineLegacySources } = require('./src/legacy');
@@ -126,7 +127,23 @@ function createApp({ store, whatsapp, config }) {
   app.set('trust proxy', 1);
   app.use(compression());
   app.use(securityHeaders);
+  // Parents app: its own sign-in and API, separate from the staff app.
+  app.use('/api/p', createParentApi({ store, config, HttpError }));
   app.use('/api', createApi({ store, whatsapp, config }));
+
+  // On parent.<your-domain> the first page is the Parents app.
+  app.use((req, res, next) => {
+    if (req.method === 'GET' && req.path === '/' && /^parent\./i.test(req.hostname || '')) {
+      res.set('Cache-Control', 'no-cache');
+      return res.redirect(302, '/parent/');
+    }
+    next();
+  });
+  app.get('/parent', (req, res) => res.redirect(301, '/parent/'));
+  app.get('/parent/', (req, res) => {
+    res.set('Cache-Control', 'no-cache');
+    res.sendFile(path.join(PUBLIC_DIR, 'parent', 'index.html'));
+  });
 
   // Only the browser files in public/ are served — never data or settings files.
   app.get('/vendor/chart.umd.min.js', (req, res) => {
@@ -147,7 +164,7 @@ function createApp({ store, whatsapp, config }) {
     setHeaders: res => res.set('Cache-Control', 'no-cache')
   }));
   app.use((req, res, next) => {
-    if (req.method !== 'GET' || req.path.startsWith('/api/') || path.extname(req.path) || /\/\./.test(req.path)) return next();
+    if (req.method !== 'GET' || req.path.startsWith('/api/') || req.path.startsWith('/parent/') || path.extname(req.path) || /\/\./.test(req.path)) return next();
     res.set('Cache-Control', 'no-cache');
     res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
   });

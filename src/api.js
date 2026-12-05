@@ -1245,6 +1245,41 @@ function createApi({ store, whatsapp, config = {} }) {
     });
   });
 
+  // ------------------------------------------------------------ notices (shown in the Parents app)
+
+  api.get('/notices', (req, res) => {
+    const list = store.list('notices')
+      .filter(n => req.user.all || n.std === 'all' || canStd(req.user, n.std))
+      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    res.json({ notices: list, classes: req.user.all ? allClasses() : Array.from(req.user.stds).sort(byNumber) });
+  });
+
+  api.post('/notices', async (req, res) => {
+    const body = req.body || {};
+    const title = cleanText(body.title, 100);
+    const text = cleanMultiline(body.body, 1500);
+    if (!title) bad('Enter a title.');
+    if (!text) bad('Write the notice.');
+    let std = String(body.std || '');
+    if (std === 'all') {
+      if (req.user.role !== 'admin') throw new HttpError(403, 'Only the principal / office can send a notice to all classes.');
+    } else {
+      std = normStd(std);
+      assertStd(req.user, std);
+    }
+    const notice = { id: newId('n'), title, body: text, std, createdAt: nowIso(), createdBy: req.user.id, createdByName: req.user.name };
+    await store.put('notices', notice);
+    res.status(201).json({ notice });
+  });
+
+  api.delete('/notices/:id', async (req, res) => {
+    const n = store.get('notices', req.params.id);
+    if (!n) throw new HttpError(404, 'Notice not found.');
+    if (req.user.role !== 'admin' && n.createdBy !== req.user.id) throw new HttpError(403, 'You can only delete your own notices.');
+    await store.remove('notices', n.id);
+    res.json({ ok: true });
+  });
+
   // ------------------------------------------------------------ errors
 
   api.use((req, res) => {
