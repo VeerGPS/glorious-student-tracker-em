@@ -60,7 +60,7 @@ function renderTemplate(text, ctx) {
   return text.replace(/\{(\w+)\}/g, (match, key) => (ctx[key] === undefined || ctx[key] === null ? '' : String(ctx[key])));
 }
 
-function createApi({ store, whatsapp, config = {} }) {
+function createApi({ store, whatsapp, config = {}, push }) {
   const api = express.Router();
   const loginLimiter = new RateLimiter(30, 15 * 60000);
   const accountLimiter = new RateLimiter(8, 15 * 60000);
@@ -822,8 +822,17 @@ function createApi({ store, whatsapp, config = {} }) {
     if (!Object.keys(status).length) bad('There are no students to mark.');
     const id = `${body.date}_${std}_${section}`;
     const record = { id, date: body.date, std, section, status, takenBy: req.user.id, takenByName: req.user.name, updatedAt: nowIso() };
+    const before = store.get('attendance', id);
     await store.put('attendance', record);
     res.json({ record, revision: store.revision });
+    // Parents get a phone notification when their child is newly marked absent today.
+    if (push && body.date === todayIso()) {
+      Object.entries(status).forEach(([sid, st]) => {
+        if (st !== 'A' || (before && before.status && before.status[sid] === 'A')) return;
+        const student = store.get('students', sid);
+        if (student) push.notifyAbsent(student, body.date).catch(err => console.warn('Absent alert failed:', err.message));
+      });
+    }
   });
 
   // ------------------------------------------------------------ report cards

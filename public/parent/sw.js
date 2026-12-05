@@ -1,6 +1,6 @@
 'use strict';
 // Lets the Parents app be installed and open quickly. Student data is never cached here.
-const CACHE = 'parents-shell-v2';
+const CACHE = 'parents-shell-v3';
 const SHELL = ['/parent/', '/parent/parent.css', '/parent/parent.js', '/css/app.css', '/img/logo.png'];
 
 self.addEventListener('install', event => {
@@ -29,4 +29,31 @@ self.addEventListener('fetch', event => {
       return res;
     }).catch(() => caches.match(req).then(r => r || Response.error()))
   );
+});
+
+// ---- Phone notifications (for example "your child was marked absent today")
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { /* plain text */ }
+  event.waitUntil(self.registration.showNotification(data.title || 'Glorious Public School', {
+    body: data.body || '',
+    icon: '/img/icon-192.png',
+    badge: '/img/icon-64.png',
+    tag: data.tag || undefined,
+    data: { url: data.url || '/parent/' }
+  }));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || '/parent/';
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const c of list) {
+      if (c.url.includes('/parent/') && 'focus' in c) {
+        if ('navigate' in c) c.navigate(url).catch(() => {});
+        return c.focus();
+      }
+    }
+    return self.clients.openWindow(url);
+  }));
 });

@@ -11,10 +11,10 @@ const esc = v => String(v === null || v === undefined ? '' : v).replace(/[&<>"']
 const getToken = () => { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } };
 const setToken = t => { try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ } };
 
-function toast(text) {
+function toast(text, kind = 'bad') {
   const area = document.getElementById('toasts');
   const el = document.createElement('div');
-  el.className = 'toast bad';
+  el.className = `toast ${kind}`;
   el.textContent = text;
   area.appendChild(el);
   setTimeout(() => el.remove(), 4000);
@@ -148,14 +148,100 @@ async function start() {
   app.innerHTML = '<div class="login"><div class="card"><p>Loading...</p></div></div>';
   try {
     await loadOverview();
-    await loadDetail(store.childId);
+    await applyHashChild();
+    if (!store.detail[store.childId]) await loadDetail(store.childId);
     render();
+    refreshPushState().then(() => render(true)).catch(() => {});
   } catch (err) {
     if (getToken()) {
       app.innerHTML = `<div class="login"><div class="card"><div class="banner bad">${esc(err.message)}</div><button class="btn primary block" id="retry">Try again</button></div></div>`;
       document.getElementById('retry').addEventListener('click', start);
     }
   }
+}
+
+// ------------------------------------------------------------ phone alerts
+
+const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+let pushState = 'unknown'; // unknown | on | off | blocked | needs-install | unsupported
+
+function keyToBytes(base64) {
+  const pad = '='.repeat((4 - (base64.length % 4)) % 4);
+  const raw = atob((base64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(raw, ch => ch.charCodeAt(0));
+}
+
+async function refreshPushState() {
+  if (!canPush()) pushState = isIos && !isStandalone() ? 'needs-install' : 'unsupported';
+  else if (Notification.permission === 'denied') pushState = 'blocked';
+  else {
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      pushState = sub && Notification.permission === 'granted' ? 'on' : 'off';
+      // Keep the school's list of phones up to date.
+      if (pushState === 'on') call('/push/subscribe', { method: 'POST', body: JSON.stringify({ subscription: sub.toJSON() }) }).catch(() => {});
+    } catch {
+      pushState = 'unsupported';
+    }
+  }
+}
+
+async function enablePush() {
+  const { enabled, publicKey } = await call('/push/key');
+  if (!enabled) throw new Error('Phone alerts are not available right now. Please try again later.');
+  const permission = await Notification.requestPermission();
+  if (permission !== 'granted') { await refreshPushState(); throw new Error('Alerts were not allowed. You can allow them in your browser settings.'); }
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(publicKey) });
+  await call('/push/subscribe', { method: 'POST', body: JSON.stringify({ subscription: sub.toJSON() }) });
+  await refreshPushState();
+}
+
+async function disablePush() {
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+  if (sub) {
+    await call('/push/unsubscribe', { method: 'POST', body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {});
+    await sub.unsubscribe();
+  }
+  await refreshPushState();
+}
+
+function alertsCard(compact) {
+  if (pushState === 'off') {
+    return `<div class="banner"><span class="grow"><strong>Get an alert on your phone</strong> when your child is marked absent.</span><button class="btn primary small" data-push="on">Turn on alerts</button></div>`;
+  }
+  if (pushState === 'needs-install') {
+    return `<div class="banner"><span class="grow"><strong>Want absence alerts on your iPhone?</strong> Tap the Share button, choose <strong>Add to Home Screen</strong>, then open the app from your home screen and turn on alerts.</span></div>`;
+  }
+  if (compact) return '';
+  if (pushState === 'on') {
+    return `<div class="banner good"><span class="grow"><strong>Absence alerts are on</strong> for this phone.</span><button class="btn small" data-push="off">Turn off</button></div>`;
+  }
+  if (pushState === 'blocked') {
+    return `<div class="banner warn"><span class="grow">Alerts are blocked for this app. To get absence alerts, allow notifications for this site in your phone or browser settings.</span></div>`;
+  }
+  return '';
+}
+
+function absentToday(d) {
+  const o = store.overview;
+  const m = d.attendance && d.attendance.missed && d.attendance.missed[0];
+  return m && m.status === 'A' && m.date === o.today;
+}
+
+// A tapped notification opens the app on the right child (#/attendance?child=ID).
+async function applyHashChild() {
+  const m = location.hash.match(/[?&]child=([^&]+)/);
+  if (!m || !store.overview) return;
+  const id = decodeURIComponent(m[1]);
+  if (!store.overview.children.some(c => c.id === id) || id === store.childId) return;
+  store.childId = id;
+  if (!store.detail[id]) await loadDetail(id).catch(() => {});
 }
 
 // ------------------------------------------------------------ views
@@ -220,6 +306,8 @@ function viewHome(c, d) {
     ? `<section class="card"><h2>Your children</h2><div class="list-plain">${o.children.map(k => `<div class="entry row between"><div><h3>${esc(k.name)}</h3><span class="muted small">Class ${esc(k.std)}-${esc(k.section)} · Marks ${pctText(k.pct)} · Attendance ${k.attendance ? pctText(k.attendance.pct) : '-'}</span></div><button class="btn small" data-child="${esc(k.id)}">Open</button></div>`).join('')}</div></section>`
     : '';
   return `
+    ${absentToday(d) ? `<div class="banner bad"><span class="grow"><strong>Dear Glorious Parent,</strong> TODAY your child ${esc(c.name)} was Marked Absent in the school.</span></div>` : ''}
+    ${alertsCard(true)}
     ${tiles(c)}
     <section class="card"><h2>Next tests</h2>${upcomingList(d.upcoming, 2)}</section>
     <section class="card"><h2>From the school</h2>${noticeList(d.notices, 3)}${d.notices.length > 3 ? '<p style="margin:10px 0 0"><a href="#/more">See all notices</a></p>' : ''}</section>
@@ -262,6 +350,7 @@ function viewAttendance(c, d) {
   if (!a) return '<section class="card"><p class="empty">Attendance has not been taken yet.</p></section>';
   const att = d.attendance;
   return `
+    ${absentToday(d) ? `<div class="banner bad"><span class="grow"><strong>Dear Glorious Parent,</strong> TODAY your child ${esc(c.name)} was Marked Absent in the school.</span></div>` : ''}
     <section class="card">${ringSvg(a.pct)}
       <div class="grid-tiles" style="margin-top:14px">
         <div class="tile"><div class="label">Present days</div><div class="value good">${a.present}</div></div>
@@ -307,6 +396,7 @@ function viewMore(c, d) {
     ? `<div class="list-plain">${d.teachers.map(t => `<div class="entry"><h3>${esc(t.name)}</h3><span class="muted small">${t.subjects.length ? esc(t.subjects.join(', ')) : 'Class teacher'}</span></div>`).join('')}</div>`
     : '<p class="empty">Teacher details are not available yet.</p>';
   return `
+    ${alertsCard(false)}
     <section class="card"><h2>Notices from the school</h2>${noticeList(d.notices)}</section>
     <section class="card"><h2>Upcoming tests</h2>${upcomingList(d.upcoming)}</section>
     <section class="card"><h2>${d.teachers.length} teacher${d.teachers.length === 1 ? '' : 's'} for ${esc(c.name.split(' ')[0])}</h2>${teacherRows}</section>
@@ -350,6 +440,16 @@ app.addEventListener('click', async e => {
     render();
     return;
   }
+  if (t.dataset.push) {
+    t.disabled = true;
+    try {
+      if (t.dataset.push === 'on') { await enablePush(); toast('Alerts are on. You will be told when your child is marked absent.', 'good'); } else { await disablePush(); toast('Alerts are off.', 'good'); }
+    } catch (err) {
+      toast(err.message);
+    }
+    render(true);
+    return;
+  }
   if (t.hasAttribute('data-install') && installPrompt) {
     installPrompt.prompt();
     installPrompt = null;
@@ -380,7 +480,7 @@ app.addEventListener('click', async e => {
   }
 });
 
-window.addEventListener('hashchange', () => render());
+window.addEventListener('hashchange', async () => { await applyHashChild(); render(); });
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; if (route() === 'more') render(); });
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible' || !getToken() || !store.overview) return;

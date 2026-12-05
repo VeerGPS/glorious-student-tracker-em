@@ -13,7 +13,7 @@ const { cleanText, normRoll, parseMobiles, sameName, todayIso, nowIso, round1 } 
 const { buildReport, insightsFor, sortTests } = require('./reports');
 const { renderReportCards, reportFileName } = require('./pdf');
 
-function createParentApi({ store, config = {}, HttpError }) {
+function createParentApi({ store, config = {}, HttpError, push }) {
   const api = express.Router();
   const ipLimiter = new RateLimiter(20, 15 * 60000);
   const mobileLimiter = new RateLimiter(10, 15 * 60000);
@@ -197,6 +197,24 @@ function createParentApi({ store, config = {}, HttpError }) {
     res.set('Content-Type', 'application/pdf');
     res.set('Content-Disposition', `attachment; filename="${reportFileName(report)}"`);
     res.send(pdf);
+  });
+
+  // ------------------------------------------------------------ phone notifications
+
+  api.get('/push/key', (req, res) => {
+    res.json({ enabled: Boolean(push && push.ready), publicKey: push && push.ready ? push.publicKey : null });
+  });
+
+  api.post('/push/subscribe', async (req, res) => {
+    if (!push || !push.ready) throw new HttpError(503, 'Phone notifications are not available right now.');
+    const ok = await push.subscribe(req.mobile, (req.body || {}).subscription);
+    if (!ok) throw new HttpError(400, 'This phone could not be registered for notifications.');
+    res.json({ ok: true });
+  });
+
+  api.post('/push/unsubscribe', async (req, res) => {
+    if (push) await push.unsubscribe(req.mobile, (req.body || {}).endpoint);
+    res.json({ ok: true });
   });
 
   api.use((req, res) => res.status(404).json({ error: 'Not found.' }));

@@ -12,6 +12,7 @@ const compression = require('compression');
 const { Store, FileAdapter, MongoAdapter, explainDbError } = require('./src/store');
 const { createApi, HttpError } = require('./src/api');
 const { createParentApi } = require('./src/parent-api');
+const { PushService } = require('./src/push');
 const { WhatsAppService } = require('./src/whatsapp');
 const { hashPassword } = require('./src/auth');
 const { importLegacy, combineLegacySources } = require('./src/legacy');
@@ -121,15 +122,15 @@ function securityHeaders(req, res, next) {
   next();
 }
 
-function createApp({ store, whatsapp, config }) {
+function createApp({ store, whatsapp, config, push }) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.use(compression());
   app.use(securityHeaders);
   // Parents app: its own sign-in and API, separate from the staff app.
-  app.use('/api/p', createParentApi({ store, config, HttpError }));
-  app.use('/api', createApi({ store, whatsapp, config }));
+  app.use('/api/p', createParentApi({ store, config, HttpError, push }));
+  app.use('/api', createApi({ store, whatsapp, config, push }));
 
   // On parent.<your-domain> the first page is the Parents app.
   app.use((req, res, next) => {
@@ -190,7 +191,8 @@ async function start() {
     legacyDir: path.join(ROOT, 'whatsapp_auth'),
     disabled: config.whatsappDisabled
   });
-  const app = createApp({ store, whatsapp, config });
+  const push = new PushService({ store });
+  const app = createApp({ store, whatsapp, config, push });
 
   const server = app.listen(config.port, '0.0.0.0', () => {
     const lan = lanAddress();
@@ -218,6 +220,7 @@ async function start() {
   }
   store.openError = null;
   console.log(`Database ready (${store.kind}).`);
+  await push.init().catch(err => console.warn('Phone notifications could not start:', err.message));
   whatsapp.start().catch(err => console.warn('WhatsApp could not reconnect:', err.message));
   setInterval(() => {
     store.retryFailed().then(left => { if (left) console.warn(`${left} change(s) still waiting to be saved.`); });
