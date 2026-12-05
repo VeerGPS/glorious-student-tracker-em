@@ -9,7 +9,7 @@
 
 const express = require('express');
 const { signToken, verifyToken, RateLimiter } = require('./auth');
-const { cleanText, normRoll, parseMobiles, sameName, todayIso, round1 } = require('./util');
+const { cleanText, normRoll, parseMobiles, sameName, todayIso, nowIso, round1 } = require('./util');
 const { buildReport, insightsFor, sortTests } = require('./reports');
 const { renderReportCards, reportFileName } = require('./pdf');
 
@@ -54,7 +54,7 @@ function createParentApi({ store, config = {}, HttpError }) {
 
   // ------------------------------------------------------------ sign in
 
-  api.post('/login', (req, res) => {
+  api.post('/login', async (req, res) => {
     if (!ipLimiter.hit(req.ip)) throw new HttpError(429, 'Too many attempts. Please wait 15 minutes and try again.');
     const body = req.body || {};
     const mobile = parseMobiles(body.mobile)[0];
@@ -67,6 +67,14 @@ function createParentApi({ store, config = {}, HttpError }) {
     if (!match) {
       throw new HttpError(404, 'These details do not match the school records. Check the spelling of the name, the GR number, the roll number and the mobile number registered with the school.');
     }
+    // Remember the sign-in on every child of this mobile number (for the office report).
+    const stamp = nowIso();
+    await Promise.all(childrenOf(mobile).map(s => {
+      s.parentFirstLoginAt = s.parentFirstLoginAt || stamp;
+      s.parentLastLoginAt = stamp;
+      s.parentLoginCount = (s.parentLoginCount || 0) + 1;
+      return store.put('students', s, { quiet: true }).catch(() => {});
+    }));
     res.json({ token: signToken({ r: 'parent', m: mobile }, secret()) });
   });
 
@@ -118,6 +126,13 @@ function createParentApi({ store, config = {}, HttpError }) {
   }
 
   api.get('/overview', (req, res) => {
+    // Note when the parent last opened the app (at most once an hour per child).
+    const seen = nowIso();
+    req.children.forEach(c => {
+      if (c.parentLastSeenAt && Date.now() - Date.parse(c.parentLastSeenAt) < 3600000) return;
+      c.parentLastSeenAt = seen;
+      store.put('students', c, { quiet: true }).catch(() => {});
+    });
     const stds = req.children.map(c => c.std);
     res.json({
       school: { name: store.settings.school.name, address: store.settings.school.address || '', phone: store.settings.school.phone || '' },

@@ -1,5 +1,5 @@
 import { html, mount, icon, fmtWhen, fmtDate, pct, plural, chips, busy, $ } from '../ui.js';
-import { state, students, sections, attendanceFor, select, classesForUser, student as findStudent } from '../data.js';
+import { state, api, students, sections, attendanceFor, select, classesForUser, student as findStudent } from '../data.js';
 import { legacyBanner, downloadReportCards } from './common.js';
 import { ensureCharts, makeChart, palette, percentAxis, valueLabels, BANDS, bandIndex } from '../charts.js';
 import { openInsights } from './insights.js';
@@ -267,6 +267,8 @@ export default {
         </div>`)}</div>` : html`<div class="card empty"><p>No teachers yet. <a href="#/teachers">Add teachers</a>.</p></div>`}
       </div>
 
+      <div class="section" id="ov-parents"></div>
+
       <div class="section">
         <h2>Student directory${scopeStd !== 'all' ? ` · Class ${scopeStd}` : ''}</h2>
         <div class="card">
@@ -277,6 +279,7 @@ export default {
     `);
 
     const handlers = this.handlers(ctx, allPerStudent, totals);
+    this.loadParentLogins(ctx);
     await ensureCharts().catch(() => null);
     // The page may have been redrawn while the chart library loaded.
     if (!window.Chart || !ctx.main.isConnected) return handlers;
@@ -416,6 +419,51 @@ export default {
         await downloadReportCards({ students: el.dataset.id, tests: 'all' });
       }, '...')
     };
+  },
+
+  // Class-wise report of parents who have signed in to the Parents app.
+  async loadParentLogins(ctx) {
+    const box = $('#ov-parents', ctx.main);
+    if (!box) return;
+    let data;
+    try {
+      data = await api('GET', '/parent-logins');
+    } catch {
+      return;
+    }
+    if (!ctx.main.isConnected) return;
+    const t = data.totals;
+    const share = (n, of) => (of ? Math.round((n / of) * 100) : 0);
+    const when = iso => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '-');
+    const pending = data.classes.filter(c => c.notLoggedIn.length);
+    mount(box, html`
+      <h2>Parents on the Parents app</h2>
+      <div class="card">
+        <p class="card-sub">Students whose parent has signed in at least once. One parent with several children counts for each child.</p>
+        <div class="grid-tiles">
+          <div class="tile"><div class="label">Signed in</div><div class="value">${t.loggedIn}</div><div class="note">of ${t.total} students</div></div>
+          <div class="tile"><div class="label">Share</div><div class="value">${share(t.loggedIn, t.total)}%</div><div class="note">of all parents</div></div>
+          <div class="tile"><div class="label">Not yet</div><div class="value">${t.total - t.loggedIn}</div><div class="note">still to join</div></div>
+          <div class="tile"><div class="label">No mobile number</div><div class="value">${t.noMobile}</div><div class="note">cannot sign in</div></div>
+        </div>
+        <div class="table-wrap mt"><table class="table">
+          <thead><tr><th>Class</th><th class="r">Students</th><th class="r">Signed in</th><th class="r">Not yet</th><th>Share</th><th class="r">Last sign-in</th></tr></thead>
+          <tbody>${data.classes.map(c => html`<tr>
+            <td><strong>Class ${c.std}</strong></td>
+            <td class="r num">${c.total}</td>
+            <td class="r num">${c.loggedIn}</td>
+            <td class="r num">${c.total - c.loggedIn}</td>
+            <td style="min-width:120px"><div class="row" style="flex-wrap:nowrap"><div class="progress" style="flex:1"><div style="width:${share(c.loggedIn, c.total)}%"></div></div><span class="num small">${share(c.loggedIn, c.total)}%</span></div></td>
+            <td class="r num">${when(c.lastLoginAt)}</td>
+          </tr>`)}</tbody>
+        </table></div>
+        ${pending.length ? html`<h3 class="mt">Parents who have not signed in yet</h3>
+          ${pending.map(c => html`<details class="more">
+            <summary>Class ${c.std}: ${c.notLoggedIn.length} ${c.notLoggedIn.length === 1 ? 'student' : 'students'}</summary>
+            <div class="table-wrap mt"><table class="table"><thead><tr><th>Roll</th><th>Student</th><th>Section</th><th>Mobile</th></tr></thead>
+              <tbody>${c.notLoggedIn.map(s => html`<tr><td class="num">${s.roll}</td><td>${s.name}</td><td>${s.section}</td><td class="num">${s.mobile || html`<span class="badge warn">No mobile</span>`}</td></tr>`)}</tbody></table></div>
+          </details>`)}` : ''}
+      </div>`);
   },
 
   refreshDirectory(ctx, perStudent, totals) {

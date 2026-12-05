@@ -1,7 +1,7 @@
 'use strict';
 // Makes the app installable and lets the app shell open even on a weak connection.
 // Data (/api) is never cached: it always comes live from the server.
-const CACHE = 'tracker-shell-v1';
+const CACHE = 'tracker-shell-v2';
 const SHELL = ['/', '/css/app.css', '/js/app.js', '/img/icon-192.png', '/img/logo.png'];
 
 self.addEventListener('install', event => {
@@ -20,7 +20,7 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const req = event.request;
   const url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+  if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/parent')) return;
   // Network first (so updates show straight away); fall back to the saved copy offline.
   event.respondWith(
     fetch(req).then(res => {

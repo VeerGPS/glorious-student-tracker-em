@@ -1245,6 +1245,28 @@ function createApi({ store, whatsapp, config = {} }) {
     });
   });
 
+  // How many parents have signed in to the Parents app, class by class.
+  api.get('/parent-logins', (req, res) => {
+    const byStd = new Map();
+    store.filter('students', s => canStd(req.user, s.std)).forEach(s => {
+      const c = byStd.get(s.std) || { std: s.std, total: 0, loggedIn: 0, noMobile: 0, lastLoginAt: '', notLoggedIn: [] };
+      c.total += 1;
+      const hasMobile = parseMobiles(s.mobile).length > 0;
+      if (!hasMobile) c.noMobile += 1;
+      if (s.parentFirstLoginAt) {
+        c.loggedIn += 1;
+        if ((s.parentLastLoginAt || '') > c.lastLoginAt) c.lastLoginAt = s.parentLastLoginAt;
+      } else {
+        c.notLoggedIn.push({ id: s.id, name: s.name, section: s.section, roll: s.roll, mobile: hasMobile ? formatMobiles(s.mobile) : '' });
+      }
+      byStd.set(s.std, c);
+    });
+    const classes = Array.from(byStd.values()).sort((a, b) => byNumber(a.std, b.std));
+    classes.forEach(c => c.notLoggedIn.sort((x, y) => String(x.section).localeCompare(String(y.section)) || x.roll - y.roll));
+    const totals = classes.reduce((t, c) => ({ total: t.total + c.total, loggedIn: t.loggedIn + c.loggedIn, noMobile: t.noMobile + c.noMobile }), { total: 0, loggedIn: 0, noMobile: 0 });
+    res.json({ classes, totals });
+  });
+
   // ------------------------------------------------------------ notices (shown in the Parents app)
 
   api.get('/notices', (req, res) => {

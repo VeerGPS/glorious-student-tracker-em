@@ -1,7 +1,7 @@
 'use strict';
 // Lets the Parents app be installed and open quickly. Student data is never cached here.
-const CACHE = 'parents-shell-v1';
-const SHELL = ['/parent/', '/parent/parent.css', '/parent/parent.js', '/parent/icon-192.png'];
+const CACHE = 'parents-shell-v2';
+const SHELL = ['/parent/', '/parent/parent.css', '/parent/parent.js', '/css/app.css', '/img/logo.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}));
