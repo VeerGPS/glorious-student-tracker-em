@@ -164,6 +164,14 @@ function createParentApi({ store, config = {}, HttpError, push }) {
     return { months: monthList, missed: missed.reverse().slice(0, 60) };
   }
 
+  // Report cards the school has sent to the parent portal for this child.
+  function reportCardsFor(student) {
+    return store.filter('tests', t => t.std === student.std && t.published)
+      .filter(t => t.marks && t.marks[student.id] && Object.values(t.marks[student.id]).some(v => v !== undefined && v !== null))
+      .map(t => ({ id: t.id, name: t.name, date: t.date, publishedAt: t.published.at, template: t.published.template }))
+      .sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)));
+  }
+
   api.get('/child/:id', (req, res) => {
     const student = childOf(req);
     const tests = sortTests(store.filter('tests', t => t.std === student.std));
@@ -173,7 +181,8 @@ function createParentApi({ store, config = {}, HttpError, push }) {
       .map(t => ({ id: t.id, name: t.name, date: t.date, report: buildReport(store, student, [t.id], { tests: [t], peers, skipAttendance: true }) }))
       .filter(t => t.report.rows.length)
       .reverse();
-    const { report: _skip, ...insights } = insightsFor(store, student);
+    const upcoming = upcomingFor(student);
+    const { report: _skip, ...insights } = insightsFor(store, student, { upcoming, today: todayIso() });
     const teachers = store.filter('teachers', t => t.status === 'active' && (t.classes || []).includes(student.std))
       .map(t => ({ name: t.name, subjects: t.subjects || [] }))
       .sort((a, b) => a.name.localeCompare(b.name));
@@ -183,7 +192,8 @@ function createParentApi({ store, config = {}, HttpError, push }) {
       tests: byTest,
       insights,
       attendance: attendanceDetail(student),
-      upcoming: upcomingFor(student),
+      upcoming,
+      reportCards: reportCardsFor(student),
       teachers,
       notices: noticesFor([student.std])
     });
@@ -192,8 +202,17 @@ function createParentApi({ store, config = {}, HttpError, push }) {
   api.get('/child/:id/report.pdf', (req, res) => {
     const student = childOf(req);
     const testId = typeof req.query.test === 'string' && req.query.test !== 'all' ? req.query.test : null;
+    let options = { template: 'modern', heading: 'PROGRESS REPORT / RESULT CARD' };
+    if (testId) {
+      // A single test's report card is available only after the teacher has sent it.
+      const test = store.get('tests', testId);
+      if (!test || test.std !== student.std || !test.published) {
+        throw new HttpError(403, 'The school has not sent this report card yet.');
+      }
+      options = { template: test.published.template, heading: test.published.heading || options.heading };
+    }
     const report = buildReport(store, student, testId ? [testId] : null);
-    const pdf = renderReportCards([report], store.settings.school, { template: 'modern', heading: 'PROGRESS REPORT / RESULT CARD' });
+    const pdf = renderReportCards([report], store.settings.school, options);
     res.set('Content-Type', 'application/pdf');
     res.set('Content-Disposition', `attachment; filename="${reportFileName(report)}"`);
     res.send(pdf);

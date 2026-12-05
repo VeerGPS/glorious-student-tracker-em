@@ -307,6 +307,7 @@ function viewHome(c, d) {
     : '';
   return `
     ${absentToday(d) ? `<div class="banner bad"><span class="grow"><strong>Dear Glorious Parent,</strong> TODAY your child ${esc(c.name)} was Marked Absent in the school.</span></div>` : ''}
+    ${newReportBanner(d)}
     ${alertsCard(true)}
     ${tiles(c)}
     <section class="card"><h2>Next tests</h2>${upcomingList(d.upcoming, 2)}</section>
@@ -315,26 +316,40 @@ function viewHome(c, d) {
     ${multi}`;
 }
 
-function testBlock(t) {
+function testBlock(t, sentIds) {
   const r = t.report;
   return `<details class="test"><summary><span>${esc(t.name)}<span class="muted small" style="display:block;font-weight:400">${esc(fmtDate(t.date))}</span></span><span class="badge ${tone(r.total.pct) || 'info'}">${pctText(r.total.pct)} · ${esc(r.total.grade)}</span></summary>
-    <div class="table-wrap" style="margin-top:8px"><table class="table"><thead><tr><th>Subject</th><th class="r">Marks</th><th class="c">Grade</th><th class="r">Class average</th><th class="c">Rank</th></tr></thead><tbody>
+    <div class="table-wrap" style="margin-top:8px"><table class="table"><thead><tr><th>Subject</th><th class="r">Marks</th><th class="c">Grade</th><th class="r">Avg</th><th class="c">Rank</th></tr></thead><tbody>
     ${r.rows.map(x => `<tr><td><strong>${esc(x.subject)}</strong>${x.topic ? `<div class="muted small">${esc(x.topic)}</div>` : ''}</td>
       <td class="r nowrap">${x.marks === 'AB' ? '<span class="badge bad">Absent</span>' : `<strong>${esc(x.marks)}</strong> <span class="muted">/ ${esc(x.max)}</span>`}</td>
-      <td class="c">${esc(x.grade)}</td><td class="r num">${x.average === null ? '-' : esc(x.average)}</td><td class="c num">${x.rank ? `${x.rank} of ${x.of}` : '-'}</td></tr>`).join('')}
-    </tbody><tfoot><tr><th>Total</th><th class="r">${esc(r.total.obtained)} / ${esc(r.total.max)}</th><th></th><th></th><th class="c">${r.rank ? `${r.rank.rank} of ${r.rank.of}` : '-'}</th></tr></tfoot></table></div>
-    <p style="margin:10px 0 0"><button class="btn small" data-pdf="${esc(t.id)}">${ICON('download')} Download this test (PDF)</button></p></details>`;
+      <td class="c">${esc(x.grade)}</td><td class="r num">${x.average === null ? '-' : esc(x.average)}</td><td class="c num">${x.rank ? `${x.rank}<span class="muted">/${x.of}</span>` : '-'}</td></tr>`).join('')}
+    </tbody><tfoot><tr><th>Total</th><th class="r">${esc(r.total.obtained)} / ${esc(r.total.max)}</th><th></th><th></th><th class="c">${r.rank ? `${r.rank.rank}<span class="muted">/${r.rank.of}</span>` : '-'}</th></tr></tfoot></table></div>
+    ${sentIds.has(t.id) ? `<p style="margin:10px 0 0"><button class="btn small" data-pdf="${esc(t.id)}">${ICON('download')} Download this report card (PDF)</button></p>` : ''}</details>`;
 }
 
 const barRow = (label, pct, text) => `<div class="bar-row" style="margin:8px 0"><span class="bar-label">${esc(label)}</span><div class="bar-track"><div class="bar-fill ${pct < 40 ? 'critical' : ''}" style="width:${Math.max(2, Math.min(100, pct))}%"></div></div><span class="bar-value">${esc(text)}</span></div>`;
+
+function reportCardsCard(d) {
+  const list = d.reportCards || [];
+  if (!list.length) return '';
+  return `<section class="card"><h2>Report cards from the school</h2><p class="card-sub">Sent by your child's teacher. Download as a PDF.</p>
+    <div class="list-plain">${list.map(r => `<div class="entry row between"><div><h3>${esc(r.name)}</h3><span class="muted small">Test on ${esc(fmtDate(r.date))} · sent ${esc(fmtDate(String(r.publishedAt).slice(0, 10)))}</span></div><button class="btn small primary" data-pdf="${esc(r.id)}">${ICON('download')} PDF</button></div>`).join('')}</div></section>`;
+}
+
+function newReportBanner(d) {
+  const r = (d.reportCards || [])[0];
+  if (!r || Date.now() - Date.parse(r.publishedAt) > 14 * 86400000) return '';
+  return `<div class="banner good"><span class="grow"><strong>New report card:</strong> ${esc(r.name)} is ready to download.</span><a class="btn small primary" href="#/marks">Open</a></div>`;
+}
 
 function viewMarks(c, d) {
   const o = d.overall;
   const subs = o.subjects.map(s => barRow(s.subject, s.pct, s.allAbsent ? 'AB' : `${s.pct}%`)).join('');
   return `
+    ${reportCardsCard(d)}
     ${tiles(c)}
     <section class="card"><h2>Subjects (all tests)</h2>${subs || '<p class="empty">No marks have been entered yet.</p>'}</section>
-    <section class="card"><h2>Test by test</h2>${d.tests.length ? d.tests.map(testBlock).join('') : '<p class="empty">No marks have been entered yet.</p>'}</section>
+    <section class="card"><h2>Test by test</h2>${d.tests.length ? d.tests.map(t => testBlock(t, new Set((d.reportCards || []).map(x => x.id)))).join('') : '<p class="empty">No marks have been entered yet.</p>'}</section>
     <section class="card"><h2>Teacher's remark</h2><p>${esc(o.remarks)}</p></section>
     <button class="btn primary block" data-pdf="all">${ICON('download')} Full report card (PDF)</button>`;
 }
@@ -382,12 +397,32 @@ function viewInsights(c, d) {
   const i = d.insights;
   const kind = { exceptional: 'good', steady: '', intervention: 'warn', critical: 'bad' }[i.tier] || '';
   const subj = (list, cls) => list.length ? `<div class="chips">${list.map(s => `<span class="badge ${cls}">${esc(s.subject)} ${esc(s.pct)}%</span>`).join('')}</div>` : '<p class="muted small" style="margin:0">None yet.</p>';
+  const ord = n => { const v = n % 100; return `${n}${v >= 11 && v <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th')}`; };
+  const arrow = t => (t.direction === 'up' ? `<span class="badge good">&#8593; ${esc(t.change)}</span>` : t.direction === 'down' ? `<span class="badge bad">&#8595; ${esc(Math.abs(t.change))}</span>` : t.direction === 'steady' ? '<span class="badge">Steady</span>' : '<span class="badge info">New</span>');
+  const vs = t => (t.vsClass === null ? '' : t.vsClass >= 0 ? `${esc(t.vsClass)} points above the class` : `${esc(Math.abs(t.vsClass))} points below the class`);
+
+  const cc = i.classCompare;
+  const compare = cc ? `<div class="grid-tiles"><div class="tile"><div class="label">Your child</div><div class="value">${esc(cc.pct)}%</div></div><div class="tile"><div class="label">Class average</div><div class="value">${esc(cc.classAvg)}%</div></div></div>` : '';
+  const ranks = (i.rankTrend || []).length ? `<h3 style="margin-top:14px">Class rank, test by test</h3><div class="chips">${i.rankTrend.map(r => `<span class="badge info">${esc(r.name)}: ${ord(r.rank)} of ${esc(r.of)}</span>`).join('')}</div>` : '';
+
+  const trends = (i.subjectTrends || []).map(t => `<div style="margin:12px 0">
+      <div class="row between" style="flex-wrap:nowrap"><strong>${esc(t.subject)}</strong>${arrow(t)}</div>
+      ${barRow('Latest', t.latest, `${t.latest}%`)}
+      <div class="muted small">${t.points.map(p => `${esc(p.test)} ${esc(p.pct)}%`).join(' &rarr; ')}${vs(t) ? ` · ${vs(t)}` : ''}</div>
+    </div>`).join('');
+
+  const adv = (i.upcomingAdvice || []).map(a => `<div class="entry"><h3>${esc(a.subject)} <span class="badge warn">${a.days === 0 ? 'Today' : a.days === 1 ? 'Tomorrow' : `In ${esc(a.days)} days`}</span></h3>${a.topic ? `<span class="muted small">${esc(a.topic)}</span>` : ''}<p style="margin:4px 0 0">${esc(a.text)}</p></div>`).join('');
+
   return `
     <div class="banner ${kind}" style="display:block"><h2 style="margin-bottom:4px">${esc(i.headline)}</h2><p style="margin:0">${esc(i.message)}</p></div>
-    <section class="card"><h2>Progress across tests</h2>${trendSvg(i.timeline || [])}</section>
+    ${(i.story || []).length ? `<section class="card"><h2>In plain words</h2>${i.story.map(x => `<p>${esc(x)}</p>`).join('')}</section>` : ''}
+    <section class="card"><h2>Progress across tests</h2>${trendSvg(i.timeline || [])}${compare ? `<div class="mt">${compare}</div>` : ''}${ranks}</section>
+    ${trends ? `<section class="card"><h2>Subject by subject</h2>${trends}</section>` : ''}
     ${(i.notes || []).length ? `<section class="card"><h2>What we noticed</h2><div class="list-plain">${i.notes.map(n => `<div class="entry">${n.kind === 'up' ? '&#8599;' : n.kind === 'down' ? '&#8600;' : '&#8594;'} ${esc(n.text)}</div>`).join('')}</div></section>` : ''}
     <section class="card"><h2>Strong subjects</h2>${subj(i.strengths || [], 'good')}<h2 style="margin-top:16px">Needs more practice</h2>${subj(i.weaknesses || [], 'bad')}</section>
-    <p class="muted small" style="text-align:center">These insights are generated automatically from your child's marks and attendance.</p>`;
+    ${adv ? `<section class="card"><h2>Getting ready for the next tests</h2><div class="list-plain">${adv}</div></section>` : ''}
+    ${(i.tips || []).length ? `<section class="card"><h2>What you can do at home</h2><div class="list-plain">${i.tips.map(t => `<div class="entry"><h3>${esc(t.title)}</h3><p style="margin:2px 0 0">${esc(t.text)}</p></div>`).join('')}</div></section>` : ''}
+    <p class="muted small" style="text-align:center">These insights are worked out automatically from your child's marks and attendance.</p>`;
 }
 
 function viewMore(c, d) {

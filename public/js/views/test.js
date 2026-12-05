@@ -1,4 +1,4 @@
-import { html, mount, busy, toast, icon, fmtDate, fmtDateSlash, plural, confirmDialog, chips, $, $$ } from '../ui.js';
+import { html, mount, busy, toast, icon, fmtDate, fmtDateSlash, plural, confirmDialog, chips, openDialog, closeDialog, $, $$ } from '../ui.js';
 import { state, api, refresh, students, sections, test as findTest, replaceTest, selection, select } from '../data.js';
 import { backLink, downloadReportCards } from './common.js';
 import { openTestForm } from './test-form.js';
@@ -101,6 +101,7 @@ export default {
         <div>
           <h1>${t.name}</h1>
           <p>Class ${t.std} · ${fmtDate(t.date)} · ${plural(t.papers.length, 'subject')}</p>
+          ${t.published ? html`<p><span class="badge good">Sent to the parent portal</span> <span class="muted small">${new Date(t.published.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })} · ${t.published.template === 'result-card' ? 'Progress Report / Result Card' : 'Current template'}</span></p>` : ''}
         </div>
         <div class="row">
           <button class="btn small" data-act="edit">${icon('pen')} Edit test</button>
@@ -109,6 +110,7 @@ export default {
       </div>
       <div class="actions test-actions">
         <a class="btn wa" href="#/send?kind=report&test=${t.id}&std=${t.std}&section=${sectionFilter}">${icon('chat')} Send to parents</a>
+        <button class="btn primary" data-act="publish">${icon('send')} ${t.published ? 'Update parent portal again' : 'Update parent portal'}</button>
         <button class="btn" data-act="pdf">${icon('file')} Report cards (PDF)</button>
       </div>
       <details class="more mt">
@@ -191,6 +193,59 @@ export default {
         toast(`Saved ${plural(res.saved, 'mark')}.`, 'good');
         ctx.rerender();
       }, 'Saving...'),
+      publish: () => {
+        if (edits.size) { toast('Save the marks first, then update the parent portal.', 'bad'); return; }
+        const pub = t.published;
+        const entered = students(t.std).filter(s => t.marks[s.id] && Object.keys(t.marks[s.id]).length).length;
+        if (!entered) { toast('Enter or upload the marks first.', 'bad'); return; }
+        openDialog({
+          title: 'Update parent portal',
+          body: html`<form data-submit="publish-submit">
+            <p>Send <strong>${t.name}</strong> report cards to the parents of <strong>${plural(entered, 'student')}</strong> in Class ${t.std}. Parents get a notification on their phone and can download the report card in the Parents app.</p>
+            <label class="field"><span>Report card template</span>
+              <select name="template">
+                <option value="modern" ${pub && pub.template === 'modern' ? 'selected' : ''}>Current template</option>
+                <option value="result-card" ${pub && pub.template === 'result-card' ? 'selected' : ''}>Progress Report / Result Card</option>
+              </select>
+            </label>
+            <label class="field"><span>Text above Academic Session</span>
+              <input name="heading" value="${pub && pub.template === 'result-card' ? pub.heading : ''}" placeholder="e.g. FIRST PRELIMS RESULT" maxlength="100">
+              <small>Needed for the Progress Report / Result Card template.</small>
+            </label>
+            ${pub ? html`<p class="muted small">Already sent on ${new Date(pub.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}. Updating sends the notification to parents again.</p>` : ''}
+            <div class="form-actions">
+              ${pub ? html`<button type="button" class="btn danger" data-act="publish-withdraw">Take back from parents</button>` : ''}
+              <button type="button" class="btn" data-act="dialog-close">Cancel</button>
+              <button type="submit" class="btn primary">${pub ? 'Update parent portal' : 'Send to parent portal'}</button>
+            </div>
+          </form>`,
+          handlers: {
+            'publish-submit': form => busy(form.querySelector('[type=submit]'), async () => {
+              const fields = new FormData(form);
+              const template = fields.get('template');
+              const heading = String(fields.get('heading') || '').trim();
+              if (template === 'result-card' && !heading) { toast('Enter the text to show above Academic Session.', 'bad'); return; }
+              const res = await api('POST', `/tests/${t.id}/publish`, { template, heading });
+              replaceTest(res.test);
+              state.data.revision = res.revision;
+              closeDialog();
+              toast(`Sent to the parent portal for ${plural(res.students, 'student')}. ${res.reachable} parent${res.reachable === 1 ? '' : 's'} with a mobile number will be notified.`, 'good');
+              ctx.rerender();
+            }, 'Sending...'),
+            'publish-withdraw': async el => {
+              if (!(await confirmDialog('Take back the report cards?', 'Parents will no longer be able to download this test\'s report card.', { ok: 'Take back', danger: true }))) return;
+              await busy(el, async () => {
+                const res = await api('DELETE', `/tests/${t.id}/publish`);
+                replaceTest(res.test);
+                state.data.revision = res.revision;
+                closeDialog();
+                toast('Report cards removed from the parent portal.', 'good');
+                ctx.rerender();
+              });
+            }
+          }
+        });
+      },
       edit: guard(() => openTestForm({ std: t.std, existing: t, onSaved: () => ctx.rerender() })),
       delete: async el => {
         const ok = await confirmDialog('Delete this test?', `"${t.name}" and all its marks will be deleted. This cannot be undone.`, { ok: 'Delete test', danger: true });
@@ -205,7 +260,7 @@ export default {
       },
       download: el => busy(el, () => downloadMarksTemplate(t, students(t.std, sectionFilter), state.data.school.name)),
       results: el => busy(el, () => downloadResultsSheet(t, students(t.std, sectionFilter))),
-      upload: guard(() => openMarksUpload({ std: t.std, test: t, onSaved: () => ctx.rerender() })),
+      upload: guard(() => openMarksUpload({ std: t.std, test: t, onSaved: () => { ctx.rerender(); toast('Marks saved. Press "Update parent portal" to send the report cards to parents.', 'good'); } })),
       pdf: el => busy(el, async () => {
         await downloadReportCards({ std: t.std, ...(sectionFilter !== 'all' ? { section: sectionFilter } : {}), tests: t.id });
       }, 'Preparing PDF...')

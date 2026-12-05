@@ -12,3 +12,18 @@ details.test summary::-webkit-details-marker { display: none; }
 main > * + * { margin-top: 14px; }
 main > .picker + .page-head, main > .page-head { margin-top: 4px; }
 .card + .card { margin-top: 0; }
+
+/* Compact per-test table so all five columns fit on a phone */
+details.test .table th, details.test .table td { padding: 8px 6px; font-size: 0.9rem; }
+details.test .table th:first-child, details.test .table td:first-child { padding-left: 10px; }
+details.test .table th:last-child, details.test .table td:last-child { padding-right: 10px; }
+details.test .table td { line-height: 1.25; }
+details.test .table tfoot th { white-space: nowrap; }
+@media (max-width: 420px) {
+  details.test .table th, details.test .table td { padding: 7px 4px; font-size: 0.85rem; }
+}
+details.test .table td.nowrap { white-space: nowrap; }
+@media (max-width: 420px) {
+  details.test .table th, details.test .table td { padding: 7px 3px; font-size: 0.82rem; }
+  details.test .table td:first-child strong { font-size: 0.85rem; }
+}

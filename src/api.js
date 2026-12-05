@@ -607,6 +607,30 @@ function createApi({ store, whatsapp, config = {}, push }) {
     res.json({ test, revision: store.revision });
   });
 
+  // "Update parent portal": the teacher sends this test's report cards to the Parents app.
+  // Parents can download a test's report card only after this, in the template chosen here.
+  api.post('/tests/:id/publish', async (req, res) => {
+    const test = scopedTest(req, req.params.id);
+    const options = readReportOptions(req.body || {}, { requireHeading: true });
+    const kids = store.filter('students', s => s.std === test.std)
+      .filter(s => test.marks && test.marks[s.id] && Object.values(test.marks[s.id]).some(v => v !== undefined && v !== null));
+    if (!kids.length) bad('No marks have been entered for this test yet.');
+    const republished = Boolean(test.published);
+    test.published = { at: nowIso(), by: req.user.id, byName: req.user.name, template: options.template, heading: options.heading, count: kids.length };
+    await store.put('tests', test);
+    const reachable = kids.filter(s => parseMobiles(s.mobile).length).length;
+    res.json({ test, revision: store.revision, students: kids.length, reachable, republished });
+    // Parents get a phone notification for each report card.
+    if (push) push.notifyReportCards(kids, test).catch(err => console.warn('Report card alerts failed:', err.message));
+  });
+
+  api.delete('/tests/:id/publish', async (req, res) => {
+    const test = scopedTest(req, req.params.id);
+    delete test.published;
+    await store.put('tests', test);
+    res.json({ test, revision: store.revision });
+  });
+
   api.delete('/tests/:id', async (req, res) => {
     const test = scopedTest(req, req.params.id);
     await store.remove('tests', test.id);
@@ -1266,7 +1290,7 @@ function createApi({ store, whatsapp, config = {}, push }) {
         c.loggedIn += 1;
         if ((s.parentLastLoginAt || '') > c.lastLoginAt) c.lastLoginAt = s.parentLastLoginAt;
       } else {
-        c.notLoggedIn.push({ id: s.id, name: s.name, section: s.section, roll: s.roll, mobile: hasMobile ? formatMobiles(s.mobile) : '' });
+        c.notLoggedIn.push({ id: s.id, name: s.name, section: s.section, roll: s.roll, mobile: hasMobile ? formatMobiles(parseMobiles(s.mobile)) : '' });
       }
       byStd.set(s.std, c);
     });

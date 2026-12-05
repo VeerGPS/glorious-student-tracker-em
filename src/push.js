@@ -111,6 +111,30 @@ class PushService {
       childId: student.id
     });
   }
+  // "Report card sent": one notification per child with marks in the test.
+  async notifyReportCards(students, test) {
+    if (!this.ready) return 0;
+    const school = (this.store.settings.school && this.store.settings.school.name) || 'School';
+    const stamp = (test.published && test.published.at) || '';
+    let sent = 0;
+    const queue = students.slice();
+    const worker = async () => {
+      while (queue.length) {
+        const student = queue.shift();
+        const mobiles = parseMobiles(student.mobile);
+        if (!mobiles.length) continue;
+        sent += await this.sendTo(mobiles, {
+          title: school,
+          body: `Dear Glorious Parent, the report card of ${student.name} for ${test.name} is now available in the Parents app.`,
+          tag: `report-${student.id}-${test.id}-${stamp}`,
+          url: `/parent/#/marks?child=${student.id}`,
+          childId: student.id
+        }).catch(() => 0);
+      }
+    };
+    await Promise.all(Array.from({ length: 10 }, worker));
+    return sent;
+  }
 }
 
 module.exports = { PushService };
