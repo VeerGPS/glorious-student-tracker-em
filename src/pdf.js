@@ -225,9 +225,39 @@ function field(doc, label, value, x, y, width, size = 10) {
   doc.text(fit(doc, value, width), x, y + (size > 11 ? 5.8 : 4.8));
 }
 
+// Small framed student photo (cover-cropped, never stretched) for the standard template.
+function studentPhoto(doc, photo, studentId, x, y, w, h) {
+  try {
+    const props = doc.getImageProperties(photo);
+    const ratio = props.width / props.height;
+    const inset = 0.8;
+    const bx = x + inset;
+    const by = y + inset;
+    const bw = w - inset * 2;
+    const bh = h - inset * 2;
+    const iw = ratio > bw / bh ? bh * ratio : bw;
+    const ih = ratio > bw / bh ? bh : bw / ratio;
+    doc.setFillColor(255, 255, 255);
+    doc.roundedRect(x, y, w, h, 1.5, 1.5, 'F');
+    doc.saveGraphicsState();
+    doc.rect(bx, by, bw, bh, null);
+    doc.clip();
+    doc.discardPath();
+    doc.addImage(photo, photo.startsWith('data:image/png') ? 'PNG' : 'JPEG', bx + (bw - iw) / 2, by + (bh - ih) / 2, iw, ih, `student-photo-${studentId || 'student'}`, 'FAST');
+    doc.restoreGraphicsState();
+    doc.setDrawColor(...BLUE_LINE);
+    doc.setLineWidth(0.4);
+    doc.roundedRect(x, y, w, h, 1.5, 1.5, 'S');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function studentPanel(doc, report, y) {
   const st = report.student;
-  const h = 22;
+  const hasPhoto = Boolean(st.photo);
+  const h = hasPhoto ? 31 : 22;
   doc.setFillColor(...BLUE_SOFT);
   doc.setDrawColor(...BLUE_LINE);
   doc.setLineWidth(0.3);
@@ -235,18 +265,20 @@ function studentPanel(doc, report, y) {
   doc.setFillColor(...BLUE);
   doc.roundedRect(LEFT, y, 1.6, h, 0.8, 0.8, 'F');
 
-  const x = LEFT + 6;
-  field(doc, 'STUDENT NAME', safe(st.name).toUpperCase(), x, y + 5.5, 128, 12.5);
-  field(doc, 'CLASS', `${st.std} - ${st.section}`, x, y + 15, 30);
-  field(doc, 'ROLL NO', String(st.roll), x + 34, y + 15, 30);
-  field(doc, 'GR NO', st.grNo ? safe(st.grNo) : '-', x + 68, y + 15, 40);
+  const photoOk = hasPhoto && studentPhoto(doc, st.photo, st.id, LEFT + 6, y + 2.5, 22, h - 5);
+  const x = LEFT + 6 + (photoOk ? 26 : 0);
+  const dy = hasPhoto ? (h - 22) / 2 : 0;
+  field(doc, 'STUDENT NAME', safe(st.name).toUpperCase(), x, y + dy + 5.5, photoOk ? 102 : 128, 12.5);
+  field(doc, 'CLASS', `${st.std} - ${st.section}`, x, y + dy + 15, 30);
+  field(doc, 'ROLL NO', String(st.roll), x + 34, y + dy + 15, 30);
+  field(doc, 'GR NO', st.grNo ? safe(st.grNo) : '-', x + 68, y + dy + 15, photoOk ? 30 : 40);
 
   const rx = 150;
   doc.setDrawColor(...BLUE_LINE);
   doc.line(rx - 5, y + 4, rx - 5, y + h - 4);
-  field(doc, 'DATE OF ISSUE', niceDate(todayIst()), rx, y + 5.5, 46);
+  field(doc, 'DATE OF ISSUE', niceDate(todayIst()), rx, y + dy + 5.5, 46);
   const testCount = new Set(report.rows.map(r => r.testId || r.test)).size;
-  field(doc, 'REPORT COVERS', report.rows.length ? `${testCount} test${testCount === 1 ? '' : 's'} · ${report.rows.length} paper${report.rows.length === 1 ? '' : 's'}` : 'No marks yet', rx, y + 15, 46);
+  field(doc, 'REPORT COVERS', report.rows.length ? `${testCount} test${testCount === 1 ? '' : 's'} · ${report.rows.length} paper${report.rows.length === 1 ? '' : 's'}` : 'No marks yet', rx, y + dy + 15, 46);
   return y + h + 4;
 }
 

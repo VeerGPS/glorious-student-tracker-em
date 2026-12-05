@@ -101,7 +101,7 @@ export default {
         <div>
           <h1>${t.name}</h1>
           <p>Class ${t.std} · ${fmtDate(t.date)} · ${plural(t.papers.length, 'subject')}</p>
-          ${t.published ? html`<p><span class="badge good">Sent to the parent portal</span> <span class="muted small">${new Date(t.published.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })} · ${t.published.template === 'result-card' ? 'Progress Report / Result Card' : 'Current template'}</span></p>` : ''}
+          ${t.published ? html`<p><span class="badge good">Sent to the parent portal</span> <span class="muted small">${new Date(t.published.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })} · ${t.published.template === 'result-card' ? 'Exam Report' : 'Test Template'}</span></p>` : ''}
         </div>
         <div class="row">
           <button class="btn small" data-act="edit">${icon('pen')} Edit test</button>
@@ -204,13 +204,13 @@ export default {
             <p>Send <strong>${t.name}</strong> report cards to the parents of <strong>${plural(entered, 'student')}</strong> in Class ${t.std}. Parents get a notification on their phone and can download the report card in the Parents app.</p>
             <label class="field"><span>Report card template</span>
               <select name="template">
-                <option value="modern" ${pub && pub.template === 'modern' ? 'selected' : ''}>Current template</option>
-                <option value="result-card" ${pub && pub.template === 'result-card' ? 'selected' : ''}>Progress Report / Result Card</option>
+                <option value="modern" ${pub && pub.template === 'modern' ? 'selected' : ''}>Test Template</option>
+                <option value="result-card" ${pub && pub.template === 'result-card' ? 'selected' : ''}>Exam Report</option>
               </select>
             </label>
             <label class="field"><span>Text above Academic Session</span>
               <input name="heading" value="${pub && pub.template === 'result-card' ? pub.heading : ''}" placeholder="e.g. FIRST PRELIMS RESULT" maxlength="100">
-              <small>Needed for the Progress Report / Result Card template.</small>
+              <small>Needed for the Exam Report template.</small>
             </label>
             ${pub ? html`<p class="muted small">Already sent on ${new Date(pub.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}. Updating sends the notification to parents again.</p>` : ''}
             <div class="form-actions">

@@ -131,8 +131,8 @@ function optionsHtml(sel) {
       </label>
       <label class="field"><span>Report card template</span>
         <select data-change="opt-template">
-          <option value="modern" ${form.reportTemplate === 'modern' ? 'selected' : ''}>Current template</option>
-          <option value="result-card" ${form.reportTemplate === 'result-card' ? 'selected' : ''}>Progress Report / Result Card</option>
+          <option value="modern" ${form.reportTemplate === 'modern' ? 'selected' : ''}>Test Template</option>
+          <option value="result-card" ${form.reportTemplate === 'result-card' ? 'selected' : ''}>Exam Report</option>
         </select>
       </label>
     </div>

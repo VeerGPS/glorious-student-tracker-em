@@ -86,7 +86,7 @@ function studentForm(s, defaults) {
         <button type="button" class="btn small" data-act="clear-photo">Remove</button>
       </div>
       <input type="hidden" name="photo" value="${v.photo || ''}">
-      <small>Photos are resized before saving and will appear on the Result Card template.</small>
+      <small>Photos are resized before saving and will appear on both report card templates.</small>
     </div>
     <div class="inline-fields">
       <label class="field"><span>Parent / guardian's full name</span><input name="parentName" value="${v.parentName || ''}" placeholder="Needed for the bonafide certificate"></label>

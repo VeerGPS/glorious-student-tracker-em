@@ -75,13 +75,13 @@ export function downloadReportCards(params, endpoint = '/report-cards.pdf') {
       body: html`<form data-submit="report-pdf-options">
         <label class="field"><span>Report card template</span>
           <select name="template">
-            <option value="modern">Current template</option>
-            <option value="result-card">Progress Report / Result Card</option>
+            <option value="modern">Test Template</option>
+            <option value="result-card">Exam Report</option>
           </select>
         </label>
         <label class="field"><span>Text above Academic Session</span>
           <input name="heading" placeholder="e.g. FIRST PRELIMS RESULT" maxlength="100">
-          <small>Enter a custom heading when you choose the Progress Report / Result Card template.</small>
+          <small>Enter a custom heading when you choose the Exam Report template.</small>
         </label>
         <div class="form-actions">
           <button type="button" class="btn" data-act="dialog-close">Cancel</button>
