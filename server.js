@@ -139,8 +139,7 @@ function createApp({ store, whatsapp, config }) {
     }
     next();
   });
-  app.get('/parent', (req, res) => res.redirect(301, '/parent/'));
-  app.get('/parent/', (req, res) => {
+  app.get(['/parent', '/parent/'], (req, res) => {
     res.set('Cache-Control', 'no-cache');
     res.sendFile(path.join(PUBLIC_DIR, 'parent', 'index.html'));
   });
