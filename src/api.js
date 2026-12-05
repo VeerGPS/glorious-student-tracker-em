@@ -642,8 +642,10 @@ function createApi({ store, whatsapp, config = {}, push }) {
     };
     store.filter('notices', n => n.testId === test.id).forEach(n => store.remove('notices', n.id));
     await store.put('notices', notice);
+    test.announced = { at: nowIso(), by: req.user.id, byName: req.user.name };
+    await store.put('tests', test);
     const reachable = new Set(store.filter('students', s => s.std === test.std).flatMap(s => parseMobiles(s.mobile))).size;
-    res.status(201).json({ notice, papers: coming.length, reachable });
+    res.status(201).json({ notice, test, revision: store.revision, papers: coming.length, reachable });
     if (push) push.notifyNotice({ ...notice, pushBody: lines.slice(0, 3).join('; ') + (lines.length > 3 ? '...' : '') }).catch(err => console.warn('Test alert failed:', err.message));
   });
 

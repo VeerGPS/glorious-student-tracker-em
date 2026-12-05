@@ -739,3 +739,13 @@ dialog.modal { border: 0; box-shadow: 0 30px 80px -20px rgba(49, 46, 129, 0.55);
 
 .plain-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
 .plain-list li { padding: 8px 10px; border-radius: 10px; background: var(--surface-2); }
+
+body[data-module="upcoming"] { --accent: #b45309; --accent-text: #b45309; --accent-soft: #fff6e0; --accent-grad: var(--g-teachers); }
+.nav a[data-module="upcoming"] { --item-grad: var(--g-teachers); --item-solid: #b45309; --item-light: #fcd34d; }
+.upcoming-card .plain-list { margin: 10px 0; }
+.upcoming-card .form-actions { margin-top: 6px; }
+@media (max-width: 760px) { .nav.bottom a { font-size: 0.66rem; padding: 6px 1px; } .nav.bottom a svg { width: 30px; } }
+@media (min-width: 761px) and (max-width: 1100px) {
+  .topbar .nav a:not([aria-current="page"]) span { display: none; }
+  .topbar .nav a { padding: 8px 11px; }
+}

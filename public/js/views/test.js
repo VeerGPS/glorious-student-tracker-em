@@ -2,6 +2,7 @@ import { html, mount, busy, toast, icon, fmtDate, fmtDateSlash, plural, confirmD
 import { state, api, refresh, students, sections, test as findTest, replaceTest, selection, select } from '../data.js';
 import { backLink, downloadReportCards } from './common.js';
 import { openTestForm } from './test-form.js';
+import { openAnnounce } from './announce.js';
 import { openMarksUpload } from './marks-upload.js';
 import { downloadMarksTemplate, downloadResultsSheet } from '../excel.js';
 
@@ -247,31 +248,7 @@ export default {
           }
         });
       },
-      announce: () => {
-        const todayIso = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-        const coming = t.papers.filter(p => !p.date || p.date >= todayIso).sort((x, y) => String(x.date || '9999').localeCompare(String(y.date || '9999')));
-        if (!coming.length) { toast('All the dates of this test have already passed.', 'bad'); return; }
-        openDialog({
-          title: 'Tell parents about this test',
-          body: html`<form data-submit="announce-submit">
-            <p>Parents of Class ${t.std} will get a notification on their phone, and this will show in the Parents app under "From the school".</p>
-            <ul class="plain-list">${coming.map(p => html`<li><strong>${p.date ? fmtDate(p.date) : 'Date to be announced'}</strong> · ${p.subject}${p.topic ? html` · <em>${p.topic}</em>` : ''}</li>`)}</ul>
-            ${coming.some(p => !p.topic) ? html`<p class="muted small">Tip: edit the test to add the topic name for each subject so parents know what to prepare.</p>` : ''}
-            <label class="field"><span>Extra message (optional)</span><textarea name="note" rows="2" maxlength="400" placeholder="e.g. Please bring the geometry box."></textarea></label>
-            <div class="form-actions">
-              <button type="button" class="btn" data-act="dialog-close">Cancel</button>
-              <button type="submit" class="btn primary">Send to parents</button>
-            </div>
-          </form>`,
-          handlers: {
-            'announce-submit': form => busy(form.querySelector('[type=submit]'), async () => {
-              const res = await api('POST', `/tests/${t.id}/announce`, { note: String(new FormData(form).get('note') || '').trim() });
-              closeDialog();
-              toast(`Parents informed. ${res.reachable} parent${res.reachable === 1 ? '' : 's'} with a mobile number will be notified.`, 'good');
-            }, 'Sending...')
-          }
-        });
-      },
+      announce: () => openAnnounce(t, () => ctx.rerender()),
       edit: guard(() => openTestForm({ std: t.std, existing: t, onSaved: () => ctx.rerender() })),
       delete: async el => {
         const ok = await confirmDialog('Delete this test?', `"${t.name}" and all its marks will be deleted. This cannot be undone.`, { ok: 'Delete test', danger: true });
