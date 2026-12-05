@@ -111,6 +111,22 @@ class PushService {
       childId: student.id
     });
   }
+  // "New notice": one notification per parent mobile in the notice's class (or all classes).
+  async notifyNotice(notice) {
+    if (!this.ready) return 0;
+    const school = (this.store.settings.school && this.store.settings.school.name) || 'School';
+    const students = this.store.filter('students', s => notice.std === 'all' || s.std === notice.std);
+    const mobiles = [...new Set(students.flatMap(s => parseMobiles(s.mobile)))];
+    if (!mobiles.length) return 0;
+    const text = String(notice.body || '').replace(/\s+/g, ' ').trim();
+    return this.sendTo(mobiles, {
+      title: `${school}: ${notice.title}`,
+      body: text.length > 120 ? `${text.slice(0, 117)}...` : text,
+      tag: `notice-${notice.id}`,
+      url: '/parent/#/home'
+    });
+  }
+
   // "Report card sent": one notification per child with marks in the test.
   async notifyReportCards(students, test) {
     if (!this.ready) return 0;

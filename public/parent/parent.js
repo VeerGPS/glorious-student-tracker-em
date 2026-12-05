@@ -324,7 +324,7 @@ function testBlock(t, sentIds) {
       <td class="r nowrap">${x.marks === 'AB' ? '<span class="badge bad">Absent</span>' : `<strong>${esc(x.marks)}</strong> <span class="muted">/ ${esc(x.max)}</span>`}</td>
       <td class="c">${esc(x.grade)}</td><td class="r num">${x.average === null ? '-' : esc(x.average)}</td><td class="c num">${x.rank ? `${x.rank}<span class="muted">/${x.of}</span>` : '-'}</td></tr>`).join('')}
     </tbody><tfoot><tr><th>Total</th><th class="r">${esc(r.total.obtained)} / ${esc(r.total.max)}</th><th></th><th></th><th class="c">${r.rank ? `${r.rank.rank}<span class="muted">/${r.rank.of}</span>` : '-'}</th></tr></tfoot></table></div>
-    ${sentIds.has(t.id) ? `<p style="margin:10px 0 0"><button class="btn small" data-pdf="${esc(t.id)}">${ICON('download')} Download this report card (PDF)</button></p>` : ''}</details>`;
+    ${sentIds.has(t.id) ? `<p style="margin:10px 0 0"><button class="btn small" data-view="${esc(t.id)}">View report card</button> <button class="btn small" data-pdf="${esc(t.id)}">${ICON('download')} Download PDF</button></p>` : ''}</details>`;
 }
 
 const barRow = (label, pct, text) => `<div class="bar-row" style="margin:8px 0"><span class="bar-label">${esc(label)}</span><div class="bar-track"><div class="bar-fill ${pct < 40 ? 'critical' : ''}" style="width:${Math.max(2, Math.min(100, pct))}%"></div></div><span class="bar-value">${esc(text)}</span></div>`;
@@ -332,8 +332,8 @@ const barRow = (label, pct, text) => `<div class="bar-row" style="margin:8px 0">
 function reportCardsCard(d) {
   const list = d.reportCards || [];
   if (!list.length) return '';
-  return `<section class="card"><h2>Report cards from the school</h2><p class="card-sub">Sent by your child's teacher. Download as a PDF.</p>
-    <div class="list-plain">${list.map(r => `<div class="entry row between"><div><h3>${esc(r.name)}</h3><span class="muted small">Test on ${esc(fmtDate(r.date))} · sent ${esc(fmtDate(String(r.publishedAt).slice(0, 10)))}</span></div><button class="btn small primary" data-pdf="${esc(r.id)}">${ICON('download')} PDF</button></div>`).join('')}</div></section>`;
+  return `<section class="card"><h2>Report cards from the school</h2><p class="card-sub">Released by your child's teacher. View it here or download the PDF.</p>
+    <div class="list-plain">${list.map(r => `<div class="entry row between"><div><h3>${esc(r.name)}</h3><span class="muted small">Test on ${esc(fmtDate(r.date))} · sent ${esc(fmtDate(String(r.publishedAt).slice(0, 10)))}</span></div><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn small" data-view="${esc(r.id)}">View</button><button class="btn small primary" data-pdf="${esc(r.id)}">${ICON('download')} PDF</button></span></div>`).join('')}</div></section>`;
 }
 
 function newReportBanner(d) {
@@ -403,7 +403,7 @@ function viewInsights(c, d) {
 
   const cc = i.classCompare;
   const compare = cc ? `<div class="grid-tiles"><div class="tile"><div class="label">Your child</div><div class="value">${esc(cc.pct)}%</div></div><div class="tile"><div class="label">Class average</div><div class="value">${esc(cc.classAvg)}%</div></div></div>` : '';
-  const ranks = (i.rankTrend || []).length ? `<h3 style="margin-top:14px">Class rank, test by test</h3><div class="chips">${i.rankTrend.map(r => `<span class="badge info">${esc(r.name)}: ${ord(r.rank)} of ${esc(r.of)}</span>`).join('')}</div>` : '';
+  const ranks = (i.rankTrend || []).length ? `<h4 style="margin:14px 0 6px">Class rank, test by test</h4><div class="chips">${i.rankTrend.map(r => `<span class="badge info">${esc(r.name)}: ${ord(r.rank)} of ${esc(r.of)}</span>`).join('')}</div>` : '';
 
   const trends = (i.subjectTrends || []).map(t => `<div style="margin:12px 0">
       <div class="row between" style="flex-wrap:nowrap"><strong>${esc(t.subject)}</strong>${arrow(t)}</div>
@@ -413,10 +413,30 @@ function viewInsights(c, d) {
 
   const adv = (i.upcomingAdvice || []).map(a => `<div class="entry"><h3>${esc(a.subject)} <span class="badge warn">${a.days === 0 ? 'Today' : a.days === 1 ? 'Tomorrow' : `In ${esc(a.days)} days`}</span></h3>${a.topic ? `<span class="muted small">${esc(a.topic)}</span>` : ''}<p style="margin:4px 0 0">${esc(a.text)}</p></div>`).join('');
 
+  const r = d.overall;
+  const st = d.student;
+  const tier = { exceptional: ['tier-good', '🏆'], steady: ['tier-info', '📈'], intervention: ['tier-warn', '⚠️'], critical: ['tier-bad', '🚨'] }[i.tier] || ['tier-info', 'ℹ️'];
+  const hasRows = r.rows && r.rows.length;
+  const tl = i.timeline || [];
   return `
-    <div class="banner ${kind}" style="display:block"><h2 style="margin-bottom:4px">${esc(i.headline)}</h2><p style="margin:0">${esc(i.message)}</p></div>
+    <section class="card ins-head">
+      <h2 class="ins-name">${esc(st.name)}</h2>
+      <div class="muted small">Class ${esc(st.std)}-${esc(st.section)} · Roll ${esc(st.roll)}${st.grNo ? ` · GR ${esc(st.grNo)}` : ''}</div>
+      <div class="tier-box ${tier[0]}"><div class="tier-emoji" aria-hidden="true">${tier[1]}</div><div><strong>${esc(i.headline)}</strong><p>${esc(i.message)}</p></div></div>
+      <div class="ins-stats">
+        <div><span>Overall</span><strong>${r.total.pct === null ? '-' : `${esc(r.total.pct)}%`}</strong><small>Grade ${esc(r.total.grade)}</small></div>
+        <div><span>Class rank</span><strong>${r.rank ? esc(r.rank.rank) : '-'}</strong><small>${r.rank ? `of ${esc(r.rank.of)}` : 'not ranked'}</small></div>
+        <div><span>Best subject</span><strong>${i.topSubject ? esc(i.topSubject.subject) : '-'}</strong><small>${i.topSubject ? `${esc(i.topSubject.pct)}%` : ''}</small></div>
+        <div><span>Needs focus</span><strong>${i.focusSubject ? esc(i.focusSubject.subject) : '-'}</strong><small>${i.focusSubject ? `${esc(i.focusSubject.pct)}%` : ''}</small></div>
+        <div><span>Attendance</span><strong>${r.attendance ? `${esc(r.attendance.pct)}%` : '-'}</strong><small>${r.attendance ? `${esc(r.attendance.present)}/${esc(r.attendance.total)} days` : 'not recorded'}</small></div>
+      </div>
+      ${hasRows ? `<div class="chart-grid two">
+        <div class="chart-card"><h4>Subject strength</h4><div class="chart-box"><canvas id="ins-radar" role="img" aria-label="Percentage in each subject: ${esc(r.subjects.map(x => `${x.subject} ${x.pct}%`).join(', '))}"></canvas></div></div>
+        <div class="chart-card"><h4>Test by test, compared with the class</h4><div class="chart-box"><canvas id="ins-trend" role="img" aria-label="${esc(tl.map(t => `${t.name}: ${t.pct}% (class ${t.classAvg}%)`).join(', '))}"></canvas></div></div>
+      </div>` : ''}
+      ${ranks}
+    </section>
     ${(i.story || []).length ? `<section class="card"><h2>In plain words</h2>${i.story.map(x => `<p>${esc(x)}</p>`).join('')}</section>` : ''}
-    <section class="card"><h2>Progress across tests</h2>${trendSvg(i.timeline || [])}${compare ? `<div class="mt">${compare}</div>` : ''}${ranks}</section>
     ${trends ? `<section class="card"><h2>Subject by subject</h2>${trends}</section>` : ''}
     ${(i.notes || []).length ? `<section class="card"><h2>What we noticed</h2><div class="list-plain">${i.notes.map(n => `<div class="entry">${n.kind === 'up' ? '&#8599;' : n.kind === 'down' ? '&#8600;' : '&#8594;'} ${esc(n.text)}</div>`).join('')}</div></section>` : ''}
     <section class="card"><h2>Strong subjects</h2>${subj(i.strengths || [], 'good')}<h2 style="margin-top:16px">Needs more practice</h2>${subj(i.weaknesses || [], 'bad')}</section>
@@ -446,6 +466,32 @@ function viewMore(c, d) {
     <button class="btn block" data-out>Sign out</button>`;
 }
 
+let chartsMod = null;
+async function drawInsightCharts(d) {
+  const r = d.overall;
+  if (!r.rows || !r.rows.length || !document.getElementById('ins-radar')) return;
+  chartsMod = chartsMod || await import('/js/charts.js');
+  const { ensureCharts, makeChart, palette, percentAxis } = chartsMod;
+  await ensureCharts();
+  const p = palette();
+  const subjects = r.subjects;
+  makeChart(document.getElementById('ins-radar'), {
+    type: subjects.length >= 3 ? 'radar' : 'bar',
+    data: { labels: subjects.map(x => x.subject), datasets: [{ label: 'Percentage', data: subjects.map(x => (x.allAbsent ? 0 : x.pct)), backgroundColor: subjects.length >= 3 ? `${p.violet}26` : p.violet, borderColor: p.violet, borderWidth: 2, pointBackgroundColor: p.violet, pointBorderColor: p.surface, pointBorderWidth: 2, pointRadius: 4, maxBarThickness: 24, borderRadius: 4 }] },
+    options: subjects.length >= 3
+      ? { plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.raw}%` } } }, scales: { r: { min: 0, max: 100, ticks: { stepSize: 25, backdropColor: 'transparent', callback: v => `${v}%` }, grid: { color: p.grid }, angleLines: { color: p.grid }, pointLabels: { color: p.ink, font: { size: 12, weight: '600' } } } } }
+      : { plugins: { legend: { display: false } }, scales: { y: percentAxis(p), x: { grid: { display: false } } } }
+  });
+  const tl = d.insights.timeline || [];
+  makeChart(document.getElementById('ins-trend'), {
+    type: 'line',
+    data: { labels: tl.map(t => t.name), datasets: [
+      { label: 'Your child', data: tl.map(t => t.pct), borderColor: p.series1, backgroundColor: p.series1, borderWidth: 2, pointRadius: 4, pointBorderColor: p.surface, pointBorderWidth: 2, tension: 0.25 },
+      { label: 'Class average', data: tl.map(t => t.classAvg), borderColor: p.series2, backgroundColor: p.series2, borderWidth: 2, pointRadius: 4, pointBorderColor: p.surface, pointBorderWidth: 2, tension: 0.25 }] },
+    options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${c.raw}%` } } }, scales: { y: percentAxis(p), x: { grid: { display: false }, ticks: { maxRotation: 40, autoSkip: true } } } }
+  });
+}
+
 const VIEWS = { home: viewHome, marks: viewMarks, attendance: viewAttendance, insights: viewInsights, more: viewMore };
 
 function render(keepScroll) {
@@ -456,6 +502,7 @@ function render(keepScroll) {
   const tab = TABS.find(t => t.name === route());
   document.body.dataset.module = tab ? tab.module : 'home';
   shell(VIEWS[route()](c, d), c);
+  if (route() === 'insights') drawInsightCharts(d).catch(() => { /* charts are optional */ });
   if (keepScroll !== true) window.scrollTo(0, 0);
 }
 
@@ -488,6 +535,26 @@ app.addEventListener('click', async e => {
   if (t.hasAttribute('data-install') && installPrompt) {
     installPrompt.prompt();
     installPrompt = null;
+    return;
+  }
+  if (t.dataset.view) {
+    // Open the report card in a new tab so it can be checked without downloading.
+    const label = t.innerHTML;
+    const win = window.open('', '_blank');
+    t.disabled = true;
+    t.textContent = 'Opening...';
+    try {
+      const res = await call(`/child/${encodeURIComponent(store.childId)}/report.pdf?test=${encodeURIComponent(t.dataset.view)}`, { raw: true });
+      const url = URL.createObjectURL(await res.blob());
+      if (win) { win.location.href = url; } else { window.location.href = url; }
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (err) {
+      if (win) win.close();
+      toast(err.message);
+    } finally {
+      t.disabled = false;
+      t.innerHTML = label;
+    }
     return;
   }
   if (t.dataset.pdf) {

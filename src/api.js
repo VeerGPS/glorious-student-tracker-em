@@ -1324,6 +1324,7 @@ function createApi({ store, whatsapp, config = {}, push }) {
     }
     const notice = { id: newId('n'), title, body: text, std, createdAt: nowIso(), createdBy: req.user.id, createdByName: req.user.name };
     await store.put('notices', notice);
+    push.notifyNotice(notice).catch(err => console.warn('Notice alert failed:', err.message));
     res.status(201).json({ notice });
   });
 
