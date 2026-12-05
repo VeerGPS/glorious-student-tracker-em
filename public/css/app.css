@@ -736,3 +736,6 @@ dialog.modal { border: 0; box-shadow: 0 30px 80px -20px rgba(49, 46, 129, 0.55);
   .topbar .nav a { padding: 8px 9px; font-size: 0.88rem; gap: 6px; }
   .topbar .nav svg { width: 18px; height: 18px; }
 }
+
+.plain-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.plain-list li { padding: 8px 10px; border-radius: 10px; background: var(--surface-2); }

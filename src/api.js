@@ -624,6 +624,29 @@ function createApi({ store, whatsapp, config = {}, push }) {
     if (push) push.notifyReportCards(kids, test).catch(err => console.warn('Report card alerts failed:', err.message));
   });
 
+  // "Tell parents": announces the coming papers (dates and topics) as a notice in the Parents
+  // app and as a phone notification. Sending again replaces the earlier notice for this test.
+  api.post('/tests/:id/announce', async (req, res) => {
+    const test = scopedTest(req, req.params.id);
+    const today = todayIso();
+    const coming = (test.papers || []).filter(p => !p.date || p.date >= today)
+      .sort((x, y) => String(x.date || '9999').localeCompare(String(y.date || '9999')));
+    if (!coming.length) bad('All the dates of this test have already passed.');
+    const day = iso => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+    const lines = coming.map(p => `${p.date ? day(p.date) : 'Date to be announced'}: ${p.subject}${p.topic ? ` - ${p.topic}` : ''}${p.max ? ` (${p.max} marks)` : ''}`);
+    const note = cleanMultiline((req.body || {}).note, 400);
+    const text = `${lines.join('\n')}${note ? `\n\n${note}` : ''}`;
+    const notice = {
+      id: newId('n'), testId: test.id, title: `Upcoming test: ${test.name}`, body: text, std: test.std,
+      createdAt: nowIso(), createdBy: req.user.id, createdByName: req.user.name
+    };
+    store.filter('notices', n => n.testId === test.id).forEach(n => store.remove('notices', n.id));
+    await store.put('notices', notice);
+    const reachable = new Set(store.filter('students', s => s.std === test.std).flatMap(s => parseMobiles(s.mobile))).size;
+    res.status(201).json({ notice, papers: coming.length, reachable });
+    if (push) push.notifyNotice({ ...notice, pushBody: lines.slice(0, 3).join('; ') + (lines.length > 3 ? '...' : '') }).catch(err => console.warn('Test alert failed:', err.message));
+  });
+
   api.delete('/tests/:id/publish', async (req, res) => {
     const test = scopedTest(req, req.params.id);
     delete test.published;
@@ -634,6 +657,7 @@ function createApi({ store, whatsapp, config = {}, push }) {
   api.delete('/tests/:id', async (req, res) => {
     const test = scopedTest(req, req.params.id);
     await store.remove('tests', test.id);
+    store.filter('notices', n => n.testId === test.id).forEach(n => store.remove('notices', n.id));
     res.json({ ok: true, revision: store.revision });
   });
 

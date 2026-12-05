@@ -118,7 +118,7 @@ class PushService {
     const students = this.store.filter('students', s => notice.std === 'all' || s.std === notice.std);
     const mobiles = [...new Set(students.flatMap(s => parseMobiles(s.mobile)))];
     if (!mobiles.length) return 0;
-    const text = String(notice.body || '').replace(/\s+/g, ' ').trim();
+    const text = String(notice.pushBody || notice.body || '').replace(/\s+/g, ' ').trim();
     return this.sendTo(mobiles, {
       title: `${school}: ${notice.title}`,
       body: text.length > 120 ? `${text.slice(0, 117)}...` : text,
