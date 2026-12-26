@@ -1,8 +1,8 @@
 'use strict';
 // Makes the app installable and lets the app shell open even on a weak connection.
 // Data (/api) is never cached: it always comes live from the server.
-const CACHE = 'tracker-shell-v3';
-const SHELL = ['/', '/css/app.css', '/js/app.js', '/img/icon-192.png', '/img/logo.png'];
+const CACHE = 'tracker-shell-v4';
+const SHELL = ['/', '/css/app.css', '/js/theme.js', '/js/app.js', '/img/icon-192.png', '/img/logo.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}));

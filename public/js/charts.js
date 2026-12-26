@@ -19,7 +19,7 @@ export function ensureCharts() {
 }
 
 function dark() {
-  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  return document.documentElement.dataset.theme === 'dark';
 }
 
 export function palette() {
@@ -91,6 +91,7 @@ export const valueLabels = {
 
 export function makeChart(canvas, config) {
   if (!canvas || !window.Chart || !canvas.isConnected) return null;
+  setDefaults(window.Chart);
   // Pages are redrawn often; free charts whose canvas has left the page.
   Object.values(window.Chart.instances).forEach(c => { if (!c.canvas || !c.canvas.isConnected) c.destroy(); });
   const existing = window.Chart.getChart(canvas);

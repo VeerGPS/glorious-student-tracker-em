@@ -44,8 +44,22 @@ export default {
     let wa = state.data.whatsapp;
     try { wa = await api('GET', '/whatsapp/status'); } catch { /* use cached */ }
 
+    const mode = window.gpsTheme ? window.gpsTheme.get() : 'light';
     mount(ctx.main, html`
-      <div class="page-head"><div><h1>Settings</h1></div></div>
+      <div class="page-head"><div><h1>Settings</h1><p>Display mode, WhatsApp, school details and backup.</p></div></div>
+      <div class="card">
+        <h2>Appearance</h2>
+        <div class="pref-row">
+          <div>
+            <strong>Display mode</strong>
+            <div class="muted small">Choose warm light mode or dark mode. Saved on this device.</div>
+          </div>
+          <div class="theme-seg" role="group" aria-label="Display mode">
+            <button type="button" data-act="set-theme" data-theme="light" aria-pressed="${mode === 'light'}">${icon('sun')} Light</button>
+            <button type="button" data-act="set-theme" data-theme="dark" aria-pressed="${mode === 'dark'}">${icon('moon')} Dark</button>
+          </div>
+        </div>
+      </div>
       <div class="card">
         <h2>School WhatsApp</h2>
         <div id="wa-box">${waCard(wa)}</div>

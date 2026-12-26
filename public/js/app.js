@@ -23,20 +23,13 @@ let pollTimer = null;
 let lastRouteKey = '';
 
 function navItems() {
-  const items = [
+  return [
     isAdmin() ? { href: '#/overview', label: 'School', icon: 'chart', module: 'home' } : { href: '#/home', label: 'Home', icon: 'home', module: 'home' },
     { href: '#/attendance', label: 'Attendance', icon: 'check', module: 'attendance' },
     { href: '#/marks', label: 'Marks', icon: 'pen', module: 'marks' },
     { href: '#/students', label: 'Students', icon: 'users', module: 'students' },
-    { href: '#/send', label: 'Send', icon: 'send', module: 'send' },
-    { href: '#/upcoming', label: 'Upcoming', icon: 'bell', module: 'upcoming' },
-    { href: '#/notices', label: 'Notices', icon: 'chat', module: 'send' }
+    { href: '#/send', label: 'Send', icon: 'send', module: 'send' }
   ];
-  if (isAdmin()) {
-    items.push({ href: '#/teachers', label: 'Teachers', icon: 'teacher', module: 'teachers', desktopOnly: true });
-    items.push({ href: '#/settings', label: 'Settings', icon: 'settings', module: 'settings', desktopOnly: true });
-  }
-  return items;
 }
 
 // Each section has its own colour (see the theme in app.css).
@@ -162,6 +155,13 @@ const globalHandlers = {
   'reload-page': () => location.reload(),
   menu: () => openMenu(),
   go: el => { closeDialog(); navigate(el.dataset.href); },
+  'set-theme': el => {
+    const mode = el.dataset.theme === 'dark' ? 'dark' : 'light';
+    if (window.gpsTheme) window.gpsTheme.set(mode);
+    document.querySelectorAll('[data-act="set-theme"]').forEach(b => {
+      b.setAttribute('aria-pressed', String(b.dataset.theme === mode));
+    });
+  },
   'sign-out': () => signOut(),
   'change-password': () => openChangePassword(),
   'legacy-import': el => busy(el, async () => {
@@ -235,12 +235,29 @@ window.addEventListener('beforeunload', e => {
 
 // ---------------------------------------------------------------- menu & password
 
+function themeSeg() {
+  const mode = window.gpsTheme ? window.gpsTheme.get() : 'light';
+  return html`<div class="theme-seg" role="group" aria-label="Appearance">
+    <button type="button" data-act="set-theme" data-theme="light" aria-pressed="${mode === 'light'}">${icon('sun')} Light</button>
+    <button type="button" data-act="set-theme" data-theme="dark" aria-pressed="${mode === 'dark'}">${icon('moon')} Dark</button>
+  </div>`;
+}
+
 function openMenu() {
   const legacy = legacySummary();
   openDialog({
-    title: 'Menu',
+    title: state.me.name,
     body: html`
-      <div class="menu-list">
+      <div class="pref-row">
+        <div>
+          <strong>Appearance</strong>
+          <div class="muted small">Light or dark mode</div>
+        </div>
+        ${themeSeg()}
+      </div>
+      <div class="menu-list mt">
+        <button class="btn" data-act="go" data-href="#/upcoming">${icon('bell')} Upcoming tests</button>
+        <button class="btn" data-act="go" data-href="#/notices">${icon('chat')} Notices for parents</button>
         ${isAdmin() ? html`
           <button class="btn" data-act="go" data-href="#/certificates">${icon('file')} Certificates</button>
           <button class="btn" data-act="go" data-href="#/teachers">${icon('teacher')} Teachers</button>
@@ -311,6 +328,11 @@ async function checkForChanges() {
 }
 
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForChanges(); });
+window.addEventListener('gps-theme-change', () => {
+  if (!state.data) return;
+  const route = parseRoute();
+  if (route.name === 'overview' || route.name === 'home' || route.name === 'settings') renderRoute({ keepScroll: true });
+});
 
 // ---------------------------------------------------------------- start
 

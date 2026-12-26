@@ -64,7 +64,9 @@ const ICONS = {
   teacher: '<circle cx="12" cy="7" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   download: '<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/>',
-  chat: '<path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/>'
+  chat: '<path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>'
 };
 function ICON(name) {
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
@@ -460,8 +462,19 @@ function viewMore(c, d) {
   const teacherRows = d.teachers.length
     ? `<div class="list-plain">${d.teachers.map(t => `<div class="entry"><h3>${esc(t.name)}</h3><span class="muted small">${t.subjects.length ? esc(t.subjects.join(', ')) : 'Class teacher'}</span></div>`).join('')}</div>`
     : '<p class="empty">Teacher details are not available yet.</p>';
+  const mode = window.gpsTheme ? window.gpsTheme.get() : 'light';
   return `
     ${alertsCard(false)}
+    <section class="card">
+      <h2>Appearance</h2>
+      <div class="pref-row">
+        <div><strong>Display mode</strong><div class="muted small">Warm light mode or dark mode.</div></div>
+        <div class="theme-seg" role="group" aria-label="Display mode">
+          <button type="button" data-theme="light" aria-pressed="${mode === 'light'}">${ICON('sun')} Light</button>
+          <button type="button" data-theme="dark" aria-pressed="${mode === 'dark'}">${ICON('moon')} Dark</button>
+        </div>
+      </div>
+    </section>
     <section class="card"><h2>Notices from the school</h2>${noticeList(d.notices)}</section>
     <section class="card"><h2>Upcoming tests</h2>${upcomingList(d.upcoming)}</section>
     <section class="card"><h2>${d.teachers.length} teacher${d.teachers.length === 1 ? '' : 's'} for ${esc(c.name.split(' ')[0])}</h2>${teacherRows}</section>
@@ -521,6 +534,11 @@ function render(keepScroll) {
 app.addEventListener('click', async e => {
   const t = e.target.closest('button');
   if (!t) return;
+  if (t.dataset.theme && window.gpsTheme) {
+    window.gpsTheme.set(t.dataset.theme);
+    render(true);
+    return;
+  }
   if (t.hasAttribute('data-out')) { signOut(); return; }
   if (t.dataset.child) {
     store.childId = t.dataset.child;
