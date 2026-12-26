@@ -42,11 +42,20 @@ export default {
     const st = data.student;
     const o = data.overall;
     const pdfEndpoint = `/parent/${encodeURIComponent(key)}/report.pdf`;
+    const brandParts = String(data.school.name || 'Glorious Public School').trim().split(/\s+/);
+    const brandLead = brandParts[0];
+    const brandRest = brandParts.slice(1).join(' ');
     mount(main, html`
       <header class="topbar">
-        <span class="logo" aria-hidden="true"><img src="/img/logo.png" alt=""></span>
-        <div class="brand"><strong>${data.school.name}</strong><span>Parent view</span></div>
-        <button class="btn ghost small" data-act="leave">Sign out</button>
+        <div class="topbar-in">
+          <div class="brand-link">
+            <span class="logo" aria-hidden="true"><img src="/img/logo.png" alt=""></span>
+            <div class="brand"><strong><span class="brand-lead">${brandLead}</span>${brandRest ? html` <span class="brand-rest">${brandRest}</span>` : ''}</strong><span>Parent view</span></div>
+          </div>
+          <div class="hud">
+            <button class="hud-pill" data-act="leave">Sign out</button>
+          </div>
+        </div>
       </header>
       <main>
         <div class="page-head">
@@ -85,6 +94,7 @@ export default {
           </div>`) : html`<div class="card empty"><p>No marks have been entered yet.</p></div>`}
         </div>
       </main>
+      <footer class="foot">${data.school.name} · Parent View · Saved securely to your school account</footer>
     `);
     applyBarWidths(main);
     return {

@@ -92,17 +92,33 @@ function renderShell() {
   const route = parseRoute();
   const active = `#/${route.name || (isAdmin() ? 'overview' : 'home')}`;
   const link = it => html`<a href="${it.href}" data-module="${it.module}" ${it.href === active || (it.href === '#/overview' && active === '#/home') ? html`aria-current="page"` : ''}>${icon(it.icon)}<span>${it.label}</span></a>`;
+  const meName = String(state.me.name || 'Menu').trim();
+  const firstName = meName.split(/\s+/)[0] || 'Menu';
+  const initial = meName.charAt(0).toUpperCase() || 'U';
+  const brandParts = String(state.data.school.name || 'Glorious Public School').trim().split(/\s+/);
+  const brandLead = brandParts[0];
+  const brandRest = brandParts.slice(1).join(' ');
   mount(app, html`
     <header class="topbar">
-      <span class="logo" aria-hidden="true"><img src="/img/logo.png" alt=""></span>
-      <div class="brand">
-        <strong>${state.data.school.name}</strong>
-        <span>${state.me.name}${isAdmin() ? '' : ' · Teacher'}</span>
+      <div class="topbar-in">
+        <a class="brand-link" href="${isAdmin() ? '#/overview' : '#/home'}">
+          <span class="logo" aria-hidden="true"><img src="/img/logo.png" alt=""></span>
+          <div class="brand">
+            <strong><span class="brand-lead">${brandLead}</span>${brandRest ? html` <span class="brand-rest">${brandRest}</span>` : ''}</strong>
+            <span>${state.me.name}${isAdmin() ? '' : ' · Teacher'}</span>
+          </div>
+        </a>
+        <nav class="nav" aria-label="Main">${items.map(link)}</nav>
+        <div class="hud">
+          <button class="hud-me" data-act="menu" aria-label="Menu" title="${meName}">
+            <span class="hud-av" aria-hidden="true">${initial}</span>
+            <span class="hud-name">${firstName}</span>
+          </button>
+        </div>
       </div>
-      <nav class="nav" aria-label="Main">${items.map(link)}</nav>
-      <button class="btn ghost icon-btn" data-act="menu" aria-label="Menu">${icon('menu')}</button>
     </header>
     <main id="main"></main>
+    <footer class="foot">${state.data.school.name} · Student Tracker · ${isAdmin() ? 'Principal / Office' : 'Teacher'} · Saved securely to your school account</footer>
     <nav class="nav bottom" aria-label="Main">${items.filter(i => !i.desktopOnly).map(link)}</nav>
   `);
 }

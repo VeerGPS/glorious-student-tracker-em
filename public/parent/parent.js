@@ -261,19 +261,29 @@ function shell(body, c) {
   const kids = o.children.length > 1
     ? `<div class="picker"><div class="chips" role="group" aria-label="Choose child"><span class="chip-label">Child</span>${o.children.map(k => `<button class="chip" data-child="${esc(k.id)}" aria-pressed="${k.id === store.childId}">${esc(k.name.split(' ')[0])} · ${esc(k.std)}-${esc(k.section)}</button>`).join('')}</div></div>`
     : '';
+  const brandParts = String(o.school.name || 'Glorious Public School').trim().split(/\s+/);
+  const brandLead = brandParts[0];
+  const brandRest = brandParts.slice(1).join(' ');
   const t = TITLES[r];
   app.innerHTML = `
     <header class="topbar">
-      <span class="logo" aria-hidden="true"><img src="/img/logo.png" alt=""></span>
-      <div class="brand"><strong>${esc(o.school.name)}</strong><span>Parent view</span></div>
-      <nav class="nav" aria-label="Main">${TABS.map(link).join('')}</nav>
-      <button class="btn ghost small" data-out>Sign out</button>
+      <div class="topbar-in">
+        <a class="brand-link" href="#/home">
+          <span class="logo" aria-hidden="true"><img src="/img/logo.png" alt=""></span>
+          <div class="brand"><strong><span class="brand-lead">${esc(brandLead)}</span>${brandRest ? ` <span class="brand-rest">${esc(brandRest)}</span>` : ''}</strong><span>Parent view</span></div>
+        </a>
+        <nav class="nav" aria-label="Main">${TABS.map(link).join('')}</nav>
+        <div class="hud">
+          <button class="hud-pill" data-out>Sign out</button>
+        </div>
+      </div>
     </header>
     <main>
       ${kids}
       <div class="page-head"><div><span class="head-icon" aria-hidden="true">${ICON(t.icon)}</span><h1>${esc(t.title(c))}</h1><p>${esc(t.sub(c))}</p></div></div>
       ${body}
     </main>
+    <footer class="foot">${esc(o.school.name)} · GPS Parents · Saved securely to your school account</footer>
     <nav class="nav bottom" aria-label="Main">${TABS.map(link).join('')}</nav>`;
 }
 

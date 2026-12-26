@@ -241,7 +241,7 @@ export async function busy(button, fn, label = 'Please wait...') {
 // ---------------------------------------------------------------- shared widgets
 
 export function chips(name, options, selected, { small = false, label = '' } = {}) {
-  return html`<div class="chips" role="group" aria-label="${label || name}">
+  return html`<div class="chips" data-group="${name}" role="group" aria-label="${label || name}">
     ${label ? html`<span class="chip-label">${label}</span>` : ''}
     ${options.map(o => html`<button type="button" class="chip ${small ? 'small' : ''}" data-act="${name}" data-value="${o.value}" aria-pressed="${String(o.value) === String(selected)}">${o.label}</button>`)}
   </div>`;

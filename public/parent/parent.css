@@ -1,17 +1,22 @@
 /* Small extras for the Parents app. Colours, fonts, cards, tiles, buttons and the
    navigation all come from the teacher app's /css/app.css. */
-.list-plain .entry { padding: 12px 0; border-top: 1px solid var(--border); }
+.list-plain .entry { padding: 14px 0; border-top: 2px solid var(--border); }
 .list-plain .entry:first-child { border-top: 0; padding-top: 0; }
 .list-plain .entry:last-child { padding-bottom: 0; }
-.list-plain h3 { margin: 0 0 2px; font-size: 1rem; }
-.ring { display: block; width: 132px; height: 132px; margin: 0 auto; }
-details.test { border-top: 1px solid var(--border); padding: 12px 0; }
+.list-plain h3 { margin: 0 0 2px; font-size: 1.02rem; }
+.ring { display: block; width: 136px; height: 136px; margin: 0 auto; }
+details.test { border-top: 2px solid var(--border); padding: 14px 0; }
 details.test:first-of-type { border-top: 0; padding-top: 0; }
-details.test summary { cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; list-style: none; font-weight: 700; }
+details.test summary { cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; list-style: none; font-family: var(--f-head); font-weight: 600; font-size: 1.05rem; }
 details.test summary::-webkit-details-marker { display: none; }
-main > * + * { margin-top: 14px; }
+main > * + * { margin-top: 16px; }
 main > .picker + .page-head, main > .page-head { margin-top: 4px; }
 .card + .card { margin-top: 0; }
+
+/* Subtle tonal value text inside warm ivory KPI tiles */
+.tile .value.good { color: var(--good); }
+.tile .value.warn { color: var(--warn); }
+.tile .value.bad { color: var(--bad); }
 
 /* Compact per-test table so all five columns fit on a phone */
 details.test .table th, details.test .table td { padding: 8px 6px; font-size: 0.9rem; }
@@ -19,9 +24,6 @@ details.test .table th:first-child, details.test .table td:first-child { padding
 details.test .table th:last-child, details.test .table td:last-child { padding-right: 10px; }
 details.test .table td { line-height: 1.25; }
 details.test .table tfoot th { white-space: nowrap; }
-@media (max-width: 420px) {
-  details.test .table th, details.test .table td { padding: 7px 4px; font-size: 0.85rem; }
-}
 details.test .table td.nowrap { white-space: nowrap; }
 @media (max-width: 420px) {
   details.test .table th, details.test .table td { padding: 7px 3px; font-size: 0.82rem; }

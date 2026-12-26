@@ -25,17 +25,17 @@ function dark() {
 export function palette() {
   const d = dark();
   return {
-    ink: d ? '#f5f5f4' : '#0f172a',
-    muted: d ? '#c3c2b7' : '#52514e',
-    grid: d ? '#2c2c2a' : '#e1e0d9',
-    surface: d ? '#1a1a19' : '#fcfcfb',
+    ink: d ? '#F8EEDF' : '#2B2118',
+    muted: d ? '#A8957F' : '#8D7A66',
+    grid: d ? '#46382B' : '#E9D9C1',
+    surface: d ? '#2A211B' : '#FFFBF4',
     // Result bands: Distinction, First class, Pass, Below pass
-    bands: d ? ['#0ca30c', '#3987e5', '#c98500', '#d03b3b'] : ['#0ca30c', '#2a78d6', '#c98500', '#d03b3b'],
-    absent: '#898781',
-    series1: d ? '#3987e5' : '#2a78d6',
-    series2: d ? '#d95926' : '#eb6834',
-    aqua: d ? '#199e70' : '#1baf7a',
-    violet: d ? '#9085e9' : '#4a3aa7'
+    bands: d ? ['#22C59A', '#3BA7FF', '#FFC83D', '#F2547D'] : ['#16A37F', '#2B8FE6', '#E59F00', '#E0446C'],
+    absent: d ? '#7C6D5D' : '#B5A38D',
+    series1: '#FF6B4A',
+    series2: '#7B61FF',
+    aqua: d ? '#22C59A' : '#16A37F',
+    violet: '#7B61FF'
   };
 }
 
@@ -52,13 +52,15 @@ export function bandIndex(pct) {
 
 function setDefaults(Chart) {
   const p = palette();
-  Chart.defaults.font.family = "'Plus Jakarta Sans', system-ui, sans-serif";
+  Chart.defaults.font.family = "'Lexend', 'Plus Jakarta Sans', system-ui, sans-serif";
   Chart.defaults.font.size = 12;
   Chart.defaults.color = p.muted;
   Chart.defaults.borderColor = p.grid;
-  Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(15, 23, 42, 0.92)';
-  Chart.defaults.plugins.tooltip.padding = 10;
-  Chart.defaults.plugins.tooltip.cornerRadius = 8;
+  Chart.defaults.plugins.tooltip.backgroundColor = '#2B2118';
+  Chart.defaults.plugins.tooltip.titleColor = '#FFFBF4';
+  Chart.defaults.plugins.tooltip.bodyColor = '#F5EAD8';
+  Chart.defaults.plugins.tooltip.padding = 11;
+  Chart.defaults.plugins.tooltip.cornerRadius = 12;
   Chart.defaults.maintainAspectRatio = false;
   Chart.defaults.animation.duration = 400;
 }
@@ -70,7 +72,7 @@ export const valueLabels = {
     const { ctx } = chart;
     const p = palette();
     ctx.save();
-    ctx.font = `600 11px 'Plus Jakarta Sans', system-ui, sans-serif`;
+    ctx.font = `600 11px 'Lexend', 'Plus Jakarta Sans', system-ui, sans-serif`;
     ctx.fillStyle = p.ink;
     ctx.textAlign = 'center';
     chart.data.datasets.forEach((ds, i) => {

@@ -159,6 +159,16 @@ function createApp({ store, whatsapp, config, push }) {
     maxAge: '30d',
     immutable: true
   }));
+  app.use('/fonts', express.static(path.join(path.dirname(require.resolve('@fontsource/fredoka/package.json')), 'files'), {
+    index: false,
+    maxAge: '30d',
+    immutable: true
+  }));
+  app.use('/fonts', express.static(path.join(path.dirname(require.resolve('@fontsource/lexend/package.json')), 'files'), {
+    index: false,
+    maxAge: '30d',
+    immutable: true
+  }));
   app.use(express.static(PUBLIC_DIR, {
     index: false,
     setHeaders: res => res.set('Cache-Control', 'no-cache')

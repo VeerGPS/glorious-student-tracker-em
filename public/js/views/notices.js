@@ -37,7 +37,7 @@ export default {
       <div class="card">
         <h2>Published notices</h2>
         ${data.notices.length ? data.notices.map(n => html`
-          <div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px;padding:10px 0;border-top:1px solid #0001">
+          <div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px;padding:12px 0;border-top:2px solid var(--border)">
             <div>
               <strong>${n.title}</strong>
               <div class="muted small">${n.std === 'all' ? 'All classes' : `Class ${n.std}`} · ${dateText(n.createdAt)} · ${n.createdByName || ''}</div>
