@@ -1557,6 +1557,37 @@ details.more > summary { cursor: pointer; font-weight: 700; color: var(--accent-
   background: var(--brand);
 }
 
+.hud-caret { font-size: 0.72rem; color: var(--muted); line-height: 1; margin-left: -2px; }
+
+.quick-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+.jump-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin: 16px 0 14px;
+}
+.jump-bar .chip-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-right: 2px;
+}
+.section, #ov-charts { scroll-margin-top: 84px; }
+.menu-group-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin: 16px 2px 8px;
+}
+
 @media print {
   body::before { display: none; }
   .topbar, .nav, .sticky-foot, .toast-area, .foot { display: none !important; }

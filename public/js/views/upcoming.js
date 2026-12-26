@@ -1,5 +1,6 @@
 import { html, mount, fmtDate } from '../ui.js';
-import { state } from '../data.js';
+import { state, isAdmin } from '../data.js';
+import { backLink } from './common.js';
 import { openAnnounce, comingPapers } from './announce.js';
 
 const byClass = (a, b) => String(a.std).localeCompare(String(b.std), undefined, { numeric: true });
@@ -12,6 +13,7 @@ export default {
       .sort((a, b) => String(a.coming[0].date || '9999').localeCompare(String(b.coming[0].date || '9999')) || byClass(a.t, b.t));
 
     mount(ctx.main, html`
+      ${backLink(isAdmin() ? '#/overview' : '#/home', isAdmin() ? 'School overview' : 'Home')}
       <div class="page-head"><div><h1>Upcoming tests</h1><p>Tell parents the dates and topic names. They get a phone notification and a notice in the Parents app.</p></div></div>
       ${list.length ? list.map(({ t, coming }) => html`
         <div class="card upcoming-card">

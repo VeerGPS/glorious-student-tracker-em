@@ -1,5 +1,6 @@
 import { html, mount, busy, toast, icon, downloadBlob, confirmDialog, fmtWhen } from '../ui.js';
 import { state, api, refresh, students, classesForUser, fetchFile } from '../data.js';
+import { backLink } from './common.js';
 
 // Same rule as the server: an academic year runs April to March.
 function sessionFor(iso) {
@@ -48,6 +49,7 @@ export default {
     const ready = Boolean(uploaded && student && student.parentName);
 
     mount(ctx.main, html`
+      ${backLink('#/overview', 'School overview')}
       <div class="page-head">
         <div><h1>Certificates</h1><p>Official certificates filled in automatically on the school's own template.</p></div>
       </div>

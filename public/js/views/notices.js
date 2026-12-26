@@ -1,6 +1,7 @@
 import { html, mount, busy, toast, confirmDialog, $ } from '../ui.js';
 import { api } from '../data.js';
-import { state } from '../data.js';
+import { state, isAdmin } from '../data.js';
+import { backLink } from './common.js';
 
 function dateText(iso) {
   return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -19,6 +20,7 @@ export default {
     const admin = state.me.role === 'admin';
 
     mount(ctx.main, html`
+      ${backLink(isAdmin() ? '#/overview' : '#/home', isAdmin() ? 'School overview' : 'Home')}
       <div class="page-head"><div><h1>Notices for parents</h1><p>Parents see these in the GPS Parents app.</p></div></div>
       <div class="card">
         <h2>New notice</h2>

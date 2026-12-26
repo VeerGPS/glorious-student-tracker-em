@@ -62,6 +62,11 @@ export default {
         <a class="btn big m-students" href="#/students">${icon('users')} Students</a>
         <a class="btn big m-send" href="#/send">${icon('send')} Send to parents</a>
       </div>
+      <div class="quick-strip">
+        <a class="btn small" href="#/upcoming">${icon('bell')} Upcoming tests</a>
+        <a class="btn small" href="#/notices">${icon('chat')} Notices for parents</a>
+        ${classes.length ? html`<button class="btn small" data-act="att-export">${icon('download')} Attendance Excel</button>` : ''}
+      </div>
       <div class="section">
         <h2>My classes</h2>
         ${cards.length ? html`<div class="grid-2">${cards}</div>` : html`<div class="card empty"><p>No classes are assigned to you yet. Ask the office to add your classes.</p></div>`}

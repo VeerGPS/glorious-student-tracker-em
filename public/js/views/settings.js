@@ -1,5 +1,6 @@
 import { html, mount, busy, toast, icon, downloadBlob, confirmDialog, $ } from '../ui.js';
 import { state, api, refresh, fetchFile } from '../data.js';
+import { backLink } from './common.js';
 import { legacySummary } from '../legacy.js';
 
 let waTimer = null;
@@ -46,6 +47,7 @@ export default {
 
     const mode = window.gpsTheme ? window.gpsTheme.get() : 'light';
     mount(ctx.main, html`
+      ${backLink('#/overview', 'School overview')}
       <div class="page-head"><div><h1>Settings</h1><p>Display mode, WhatsApp, school details and backup.</p></div></div>
       <div class="card">
         <h2>Appearance</h2>

@@ -173,6 +173,12 @@ export default {
         </div>
       </div>
 
+      <div class="quick-strip" aria-label="Quick tools">
+        <a class="btn small" href="#/upcoming">${icon('bell')} Upcoming tests</a>
+        <a class="btn small" href="#/notices">${icon('chat')} Notices for parents</a>
+        <a class="btn small" href="#/certificates">${icon('file')} Certificates</a>
+      </div>
+
       <div class="filter-card card">
         ${chips('ov-class', classChips, filters.cls, { label: 'Classroom' })}
         <div class="filter-row">
@@ -192,7 +198,17 @@ export default {
         <div class="tile"><div class="label">Top subject</div><div class="value small-value">${top ? top.subject : '-'}</div><div class="note">${top ? `average ${round(top.avg)}%` : 'No marks yet'}</div></div>
       </div>
 
-      ${rows.length || allRows.length ? html`<div class="chart-grid">
+      <div class="jump-bar" aria-label="Jump to section">
+        <span class="chip-label">Jump to:</span>
+        <button type="button" class="chip small" data-act="ov-jump" data-target="ov-charts">Charts</button>
+        <button type="button" class="chip small" data-act="ov-jump" data-target="ov-classes">Classrooms</button>
+        <button type="button" class="chip small" data-act="ov-jump" data-target="ov-honour">Top students</button>
+        <button type="button" class="chip small" data-act="ov-jump" data-target="ov-faculty">Teachers</button>
+        <button type="button" class="chip small" data-act="ov-jump" data-target="ov-parents">Parents app</button>
+        <button type="button" class="chip small" data-act="ov-jump" data-target="ov-directory">Directory</button>
+      </div>
+
+      ${rows.length || allRows.length ? html`<div id="ov-charts" class="chart-grid">
         <div class="chart-card card">
           <h3>Classroom benchmark</h3>
           <p class="card-sub">Average marks of each class</p>
@@ -222,7 +238,7 @@ export default {
         </div>
       </div>` : html`<div class="card empty"><h3>No marks yet</h3><p>Charts appear here as soon as teachers enter marks.</p></div>`}
 
-      <div class="section">
+      <div class="section" id="ov-classes">
         <h2>Classrooms</h2>
         ${shownClassRows.length ? html`<div class="table-wrap"><table class="table">
           <thead><tr><th>Class</th><th class="r">Students</th><th>Teachers</th><th class="r">Tests</th><th class="r">Average</th><th class="r">Pass rate</th><th>Attendance today</th><th>Status</th><th></th></tr></thead>
@@ -240,7 +256,7 @@ export default {
         </table></div>` : html`<div class="card empty"><p>No classes have students yet.</p></div>`}
       </div>
 
-      <div class="section">
+      <div class="section" id="ov-honour">
         <h2>Honour roll${scopeStd !== 'all' ? ` · Class ${scopeStd}` : ''}</h2>
         ${honourClasses.length ? html`<div class="honour-grid">${honourClasses.map((c, ci) => html`<div class="card honour-card hc${ci % 6}">
           <div class="row between"><h3>Class ${c.std}</h3><span class="badge">${plural(c.kids, 'student')}</span></div>
@@ -253,7 +269,7 @@ export default {
         </div>`)}</div>` : html`<div class="card empty"><p>The top students appear here once marks are entered.</p></div>`}
       </div>
 
-      <div class="section">
+      <div class="section" id="ov-faculty">
         <h2>Faculty</h2>
         ${teachers.filter(t => t.status !== 'pending').length ? html`<div class="faculty-grid">${teachers.filter(t => t.status !== 'pending').map((t, i) => html`<div class="card faculty-card hc${i % 6}">
           <div class="row between"><h3>${t.name}</h3>${t.status === 'disabled' ? html`<span class="badge bad">Turned off</span>` : html`<span class="badge good">Active</span>`}</div>
@@ -269,7 +285,7 @@ export default {
 
       <div class="section" id="ov-parents"></div>
 
-      <div class="section">
+      <div class="section" id="ov-directory">
         <h2>Student directory${scopeStd !== 'all' ? ` · Class ${scopeStd}` : ''}</h2>
         <div class="card">
           <input type="search" placeholder="Search by name, roll or GR number" value="${dirSearch}" data-input="ov-search" aria-label="Search students">
@@ -413,6 +429,10 @@ export default {
       'ov-clear': () => { Object.assign(filters, { cls: 'all', subject: 'all', from: '', to: '' }); ctx.rerender(); },
       'ov-search': el => { dirSearch = el.value; dirLimit = DIR_PAGE; this.refreshDirectory(ctx, perStudent, totals); },
       'ov-more': () => { dirLimit += 50; this.refreshDirectory(ctx, perStudent, totals); },
+      'ov-jump': el => {
+        const target = document.getElementById(el.dataset.target);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      },
       'ov-insights': el => openInsights(el.dataset.id),
       'ov-att-export': () => openAttendanceExport({ std: filters.cls }),
       'ov-report': el => busy(el, async () => {

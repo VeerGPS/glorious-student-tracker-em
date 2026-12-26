@@ -103,9 +103,10 @@ function renderShell() {
         </a>
         <nav class="nav" aria-label="Main">${items.map(link)}</nav>
         <div class="hud">
-          <button class="hud-me" data-act="menu" aria-label="Menu" title="${meName}">
+          <button class="hud-me" data-act="menu" aria-label="Menu" title="Menu & Settings (${meName})">
             <span class="hud-av" aria-hidden="true">${initial}</span>
             <span class="hud-name">${firstName}</span>
+            <span class="hud-caret" aria-hidden="true">&#9662;</span>
           </button>
         </div>
       </div>
@@ -255,13 +256,21 @@ function openMenu() {
         </div>
         ${themeSeg()}
       </div>
-      <div class="menu-list mt">
+      <div class="menu-group-label">More tools</div>
+      <div class="menu-list">
         <button class="btn" data-act="go" data-href="#/upcoming">${icon('bell')} Upcoming tests</button>
         <button class="btn" data-act="go" data-href="#/notices">${icon('chat')} Notices for parents</button>
         ${isAdmin() ? html`
-          <button class="btn" data-act="go" data-href="#/certificates">${icon('file')} Certificates</button>
+          <button class="btn" data-act="go" data-href="#/certificates">${icon('file')} Certificates</button>` : ''}
+      </div>
+      ${isAdmin() ? html`
+        <div class="menu-group-label">School setup</div>
+        <div class="menu-list">
           <button class="btn" data-act="go" data-href="#/teachers">${icon('teacher')} Teachers</button>
-          <button class="btn" data-act="go" data-href="#/settings">${icon('settings')} Settings & WhatsApp</button>` : ''}
+          <button class="btn" data-act="go" data-href="#/settings">${icon('settings')} Settings & WhatsApp</button>
+        </div>` : ''}
+      <div class="menu-group-label">Account</div>
+      <div class="menu-list">
         <button class="btn" data-act="change-password">Change my password</button>
         ${legacy.total ? html`<button class="btn" data-act="legacy-import">Copy old data from this device (${legacy.students} students, ${legacy.marks} marks)</button>` : ''}
         <button class="btn danger" data-act="sign-out">Sign out</button>

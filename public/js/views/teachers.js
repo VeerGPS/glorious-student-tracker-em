@@ -1,5 +1,6 @@
 import { html, mount, busy, toast, icon, fmtWhen, openDialog, closeDialog, confirmDialog, copyText, waLink } from '../ui.js';
 import { state, api, refresh } from '../data.js';
+import { backLink } from './common.js';
 
 const CLASSES = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
 
@@ -53,6 +54,7 @@ export default {
     const others = list.filter(t => t.status !== 'pending');
 
     mount(ctx.main, html`
+      ${backLink('#/overview', 'School overview')}
       <div class="page-head">
         <div><h1>Teachers</h1><p>Teachers sign in with their mobile number and password. They only see the classes you give them.</p></div>
         <button class="btn primary" data-act="add">${icon('plus')} Add teacher</button>

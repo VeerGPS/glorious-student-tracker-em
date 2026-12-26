@@ -116,6 +116,14 @@ function chooser() {
     <div class="banner">${whatsappLine()}</div>
     <div class="grid-2">${Object.entries(KINDS).map(([k, v]) => html`
       <button class="btn big ${v.color}" data-act="kind" data-kind="${k}">${icon(v.icon)}<span>${v.title}<small class="muted" style="display:block;font-weight:500">${v.help}</small></span></button>`)}
+    </div>
+    <div class="card mt">
+      <h3>Also in the Parents app</h3>
+      <p class="muted small">Post updates that parents see right inside the GPS Parents app, with phone notifications.</p>
+      <div class="row">
+        <a class="btn small" href="#/upcoming">${icon('bell')} Upcoming tests</a>
+        <a class="btn small" href="#/notices">${icon('chat')} Notices for parents</a>
+      </div>
     </div>`;
 }
 
